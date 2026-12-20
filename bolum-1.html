@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 1: Market Yapısı, Strong/Weak ve Fraktal Bakış</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f7fb; --text: #181d2c; --muted: #525a70;
+  --band: #ccd3ec; --band-light: #e9ecf7; --panel: #ffffff; --line: #d6dae8;
+  --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88; --btn-text: #ffffff;
+  --footer-bg: #181d2c; --footer-text: #e6e9f4;
+}
+html[data-theme="dark"] {
+  --bg: #121622; --text: #e6e9f4; --muted: #a1a9c0;
+  --band: #232c4a; --band-light: #192036; --panel: #181d2d; --line: #2f3856;
+  --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de; --btn-text: #121622;
+  --footer-bg: #0c0f18; --footer-text: #e6e9f4;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Overpass', sans-serif; font-size: 16px; line-height: 1.6; overflow-x: hidden; }
+a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-weight: 800; line-height: 1.08; margin: 0 0 14px 0; }
+h1 { font-size: clamp(28px, 4.2vw, 46px); }
+h2 { font-size: clamp(24px, 3vw, 34px); }
+h3 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+p { margin: 0 0 14px 0; max-width: 70ch; }
+button { font-family: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+button:hover { background: var(--band-light); }
+button.active, button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+input[type="search"], input[type="range"] { font-family: inherit; font-size: 15px; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); width: 100%; }
+input[type="range"] { padding: 0; border: none; background: transparent; min-height: 32px; }
+.topbar { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 24px 20px 28px 20px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+.topbar-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); font-weight: 600; }
+.hero-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: start; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.info-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+.legend-list { list-style: none; padding: 0; margin: 10px 0 0 0; display: grid; gap: 8px; font-size: 14px; }
+.legend-list li { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; border: 1px solid var(--line); }
+.hero-viz { margin-top: 22px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 18px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.svg-box { width: 100%; overflow: hidden; }
+.svg-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.main-layout { max-width: 1200px; margin: 0 auto; padding: 28px 20px; display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+.sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+.progress-bar-wrap { width: 100%; height: 10px; background: var(--band-light); border-radius: 6px; overflow: hidden; margin: 8px 0 14px 0; border: 1px solid var(--line); }
+.progress-bar-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.2s ease; }
+.nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); text-decoration: none; color: var(--text); font-weight: 600; font-size: 14px; min-height: 44px; }
+.nav-item a:hover { background: var(--band-light); }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--blue); flex-shrink: 0; }
+.dot.done { background: var(--blue); }
+.module-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 28px; }
+.module-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1.5px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+.mod-label { display: inline-block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-bottom: 18px; }
+.concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 18px 0; }
+.concept-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 8px; padding: 14px; }
+.concept-card h4 { margin: 0 0 6px 0; font-size: 16px; font-weight: 800; }
+.example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 16px 0; }
+.important-box { background: var(--band-light); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 16px 0; }
+.tool-box { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+th, td { border: 1.5px solid var(--line); padding: 10px 12px; text-align: left; }
+th { background: var(--band-light); font-weight: 800; }
+.quiz-box { border-top: 1.5px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.quiz-q { margin-bottom: 16px; padding: 14px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); }
+.quiz-opts { display: grid; gap: 8px; margin-top: 10px; }
+.quiz-opt { text-align: left; }
+.quiz-opt.correct { background: var(--blue); color: var(--btn-text); border-color: var(--blue); }
+.quiz-opt.wrong { background: var(--warm); color: var(--btn-text); border-color: var(--warm); }
+.quiz-fb { margin-top: 8px; font-size: 14px; font-weight: 600; }
+.sources-row { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+.glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 28px; }
+.glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 16px; }
+.glossary-item { border: 1.5px solid var(--line); border-radius: 8px; padding: 12px; background: var(--bg); }
+.footer { background: var(--footer-bg); color: var(--footer-text); padding: 28px 20px; }
+.footer a { color: #62c3de; }
+.footer-grid { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: center; }
+@media (max-width: 900px) {
+  .hero-grid, .main-layout, .split-grid { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+  .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+  .nav-item { flex-shrink: 0; }
+}
+@media (max-width: 680px) {
+  table, thead, tbody, th, td, tr { display: block; }
+  thead tr { position: absolute; top: -9999px; left: -9999px; }
+  tr { border: 1.5px solid var(--line); border-radius: 8px; margin-bottom: 12px; padding: 8px; background: var(--panel); }
+  td { border: none; border-bottom: 1px solid var(--line); position: relative; padding: 8px 8px 8px 46%; }
+  td:last-child { border-bottom: none; }
+  td::before { content: attr(data-label); position: absolute; left: 8px; width: 42%; font-weight: 800; color: var(--muted); }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="topbar-nav">
+      <div class="meta-row">
+        <span>Anlatıcı: SMY</span>
+        <span>|</span>
+        <span>Bölüm 1 / 4 (Sıfırdan Trade Sistemi)</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button type="button" id="themeBtn">Koyu Tema</button>
+      </div>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Market Yapısı, Strong/Weak ve Fraktal Bakış</h1>
+        <p>Bir grafiği açtığında nereye bakacağını, ana trendi (Swing) iç gürültüden (Internal) nasıl ayıracağını ve fiyatın ucuz mu pahalı mı olduğunu öğreneceksin. Her kuralı SMY'nin BTC ve altın/parite örnekleriyle adım adım göreceksin.</p>
+        <div class="hero-stats">
+          <span class="stat-pill">2 Kaynak Video</span>
+          <span class="stat-pill">3 Modül</span>
+          <span class="stat-pill">4 İnteraktif Araç</span>
+        </div>
+      </div>
+      <div class="info-card">
+        <h3>Önkoşul ve Renk Anlamları</h3>
+        <p style="font-size:14px; margin-bottom:8px;">Önkoşul yok; sıfırdan başlanır. Bu seride renklerin anlamı sabittir:</p>
+        <ul class="legend-list">
+          <li><span class="swatch" style="background:var(--band);"></span> Arduvaz bant: Odak bölge, Fresh veya Range alanı</li>
+          <li><span class="swatch" style="background:var(--blue);"></span> Mavi: Olumlu yapı, Strong seviye veya hedef</li>
+          <li><span class="swatch" style="background:var(--warm);"></span> Turuncu (Sıcak): Risk, tuzak, zayıf/satış bölgesi</li>
+          <li><span class="swatch" style="background:var(--accent);"></span> Pembe: En önemli tek karar noktası</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="hero-viz">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h3>Swing vs Internal Yapı ve Strong/Weak İlişkisi</h3>
+        <div class="btn-row" style="margin-bottom:0;" id="heroBtns">
+          <button type="button" class="active" data-m="bull">Bullish Trend (Strong Low)</button>
+          <button type="button" data-m="bear">Bearish Trend (Strong High)</button>
+          <button type="button" data-m="pullback">Internal Kırılım (Tuzak vs Pullback)</button>
+        </div>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <p id="heroDesc" style="margin-top:10px; font-weight:600;"></p>
+      <p class="svg-note">temsili, gerçek veri değil</p>
+    </div>
+  </div>
+</header>
+
+<div class="main-layout">
+  <aside class="sidebar">
+    <h3>Bölüm İlerlemesi</h3>
+    <div id="progressText" style="font-size:14px; font-weight:700;">0 / 3 modül tamamlandı</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <ul class="nav-list">
+      <li class="nav-item"><a href="#modul-1"><span class="dot" data-dot="m1"></span> 1. Swing vs Internal &amp; Strong/Weak</a></li>
+      <li class="nav-item"><a href="#modul-2"><span class="dot" data-dot="m2"></span> 2. PD Array (0.5) &amp; Fresh Bölge</a></li>
+      <li class="nav-item"><a href="#modul-3"><span class="dot" data-dot="m3"></span> 3. Fraktal Mantık &amp; Back-Test</a></li>
+      <li class="nav-item"><a href="#sozluk"><span class="dot" style="border-style:dashed;"></span> Sözlük</a></li>
+    </ul>
+  </aside>
+
+  <main>
+    <!-- MODÜL 1 -->
+    <section class="module-card" id="modul-1">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 1</span>
+          <h2>Swing vs Internal Yapı ve Strong/Weak İlişkisi</h2>
+        </div>
+        <button type="button" class="done-toggle" data-mod="m1" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p>Fiyatı bir nehrin akışı gibi düşün: büyük akıntı <strong>Swing yapı</strong>, suyun üstündeki küçük dalgalar ise <strong>Internal (iç) yapıdır</strong>. Çoğu trader küçük bir iç dalga ters döndü diye ana nehrin yön değiştirdiğini sanıp stop olur.</p>
+          <p>SMY'ye göre trend takibinde bazı şeylere kural olarak ("dogmatik") inanmak gerekir: Trend yükseliş (Bullish) ise yeni tepe yaptıran en düşük bölge <strong>Strong Low (Güçlü Dip)</strong> olarak kabul edilir ve aşağı kırılmayacağına inanılır; tepeler ise aşılması beklenen <strong>Weak High (Zayıf Tepe)</strong> hedefleridir.</p>
+          <p>Trend düşüş (Bearish) ise yeni dip yaptıran en yüksek bölge <strong>Strong High</strong>'dır ve dipler (Weak Low) hedeflenir. İç yapıdaki kırılıma <strong>IBOS (Internal Break of Structure)</strong>, ana yapıdaki kırılıma <strong>BOS (Break of Structure)</strong> denir. Bir trendde en fazla bir kere stop olursun; Strong bölge kırıldığı an yön değişmiş demektir.</p>
+        </div>
+        <div class="tool-box">
+          <h3>Trend Dönüşü Ne Zaman Onaylanır? (Adım Adım)</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <button type="button" id="m1Prev">Geri</button>
+            <span id="m1Counter" style="font-weight:800;">1 / 4</span>
+            <button type="button" id="m1Next">İleri</button>
+          </div>
+          <div class="svg-box" id="m1SvgBox"></div>
+          <p id="m1StepDesc" style="font-size:14px; font-weight:600; margin-top:8px;"></p>
+          <p class="svg-note">temsili, gerçek veri değil</p>
+        </div>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h4>Strong Low / Strong High</h4>
+          <p style="font-size:14px; margin:0;">Yeni bir yüksek (Bullish) veya yeni bir düşük (Bearish) yaptıran başlangıç bölgesidir. Stop genelde buraya konur.</p>
+        </div>
+        <div class="concept-card">
+          <h4>Weak High / Weak Low</h4>
+          <p style="font-size:14px; margin:0;">Trend yönünde aşılması ve likiditesinin alınması beklenen hedeftir (Take Profit).</p>
+        </div>
+        <div class="concept-card">
+          <h4>BOS vs IBOS</h4>
+          <p style="font-size:14px; margin:0;">BOS ana swing trendin devamıdır; IBOS iç yapıdaki küçük kırılım olup pullback'in başladığını gösterir.</p>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki örnek (Bitcoin):</strong> Fiyat 26–27 Eylül civarında yeni dip yapamayıp Lower High'ı yukarı kırdı (ilk emare). Ancak SMY hemen long'a atlamadı çünkü bu bir likidite alımı da olabilirdi. Fiyatın üzerinde işlem görmesi ve 14–15 Ekim'de asıl satıcılı tepeyi kırmasıyla bias tamamen Bullish'e döndü. Öncesinde alınan işlemde tepe hedeflenmezken, 1.70–1.80R alınıp çıkıldı.
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> "Swing" kelimesi sadece günlük veya haftalık grafik demek değildir. Senin ana zaman dilimin 15m (iç yapı 3m) ya da 30m (iç yapı 3m–5m) de olabilir; fiyat her zaman diliminde fraktal hareket eder.
+      </div>
+
+      <div class="quiz-box" data-quiz="m1">
+        <h3>Modül 1 Kontrol Soruları</h3>
+        <div class="quiz-q" data-ans="1" data-exp="Yükselen trendde yeni tepe yaptıran en düşük bölge Strong Low'dur; tepeler ise aşılması beklenen Weak High hedefleridir.">
+          <p><strong>1.</strong> Bullish (yükselen) bir swing trendde hangi bölge "Strong Low" olarak kabul edilir?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Herhangi bir 1 dakikalık kırmızı mum</button>
+            <button type="button" class="quiz-opt" data-idx="1">Yeni tepe yaptıran en düşük bölge</button>
+            <button type="button" class="quiz-opt" data-idx="2">Bir önceki en yüksek tepe</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-ans="0" data-exp="Internal yapıdaki kırılım (IBOS) ana trendin döndüğünü değil, pullback (düzeltme) evresinin başlayabileceğini gösterir.">
+          <p><strong>2.</strong> Ana swing trend Bullish iken internal yapıda aşağı kırılım (IBOS) gelirse bu ne anlama gelir?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Ana trend devam ediyordur, sadece pullback (düzeltme) başlamış olabilir</button>
+            <button type="button" class="quiz-opt" data-idx="1">Ana trend kesinlikle tamamen düşüşe dönmüştür</button>
+            <button type="button" class="quiz-opt" data-idx="2">Artık grafiklere bakılmamalıdır</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=2HBtopgoEuU" target="_blank" rel="noopener">SIFIRDAN İLERİ DÜZEY TRADE SİSTEMİ 1</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module-card" id="modul-2">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 2</span>
+          <h2>Ucuz/Pahalı (PD Array — 0.5) ve Fresh Bölgeler</h2>
+        </div>
+        <button type="button" class="done-toggle" data-mod="m2" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p>Bir markette indirim varken pahalıdan almak istemezsin. İtki hareketinin en dibinden en tepesine çizilen kutunun tam ortası <strong>0.5 (Equilibrium / EQ)</strong> çizgisidir. Üst taraf <strong>pahalı (Premium)</strong>, alt taraf <strong>ucuz (Discount)</strong> bölgedir.</p>
+          <p>Bullish trendde bir pullback (düzeltme) başladığında Short işlemleri en fazla <strong>0.5 çizgisine kadar</strong> taşınır; 0.5'in altına inildiğinde artık Short aranmaz, Long fırsatı beklenir. Tam tersi Bearish trendde de pullback Long'ları en fazla 0.5'e kadar tutulur.</p>
+          <p>Bölge seçerken kritik filtre <strong>Fresh (Mitigate edilmemiş / el değmemiş)</strong> olmasıdır. Fiyat bir bölgeyi daha önce test edip (mitige edip) emirleri doldurduysa o bölge zayıflamıştır; tekrar orayı değil, henüz dokunulmamış Fresh bölgeyi çizersin.</p>
+        </div>
+        <div class="tool-box">
+          <h3>0.5 (EQ) Ucuz / Pahalı Bölge Hesaplayıcı</h3>
+          <label for="pdSlider" style="font-size:14px; font-weight:700;">Fiyatın İtki İçindeki Konumu: %<span id="pdVal">35</span></label>
+          <input type="range" id="pdSlider" min="0" max="100" step="5" value="35">
+          <div class="svg-box" id="m2SvgBox" style="margin-top:8px;"></div>
+          <p id="pdDesc" style="font-size:14px; font-weight:700; margin-top:8px;"></p>
+          <p class="svg-note">temsili, gerçek veri değil</p>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> 0.5 çizgisi ezber bir duvar değildir. SMY'nin uyardığı gibi fiyat bazen %50'ye değmeden de güçlü bir Fresh bölgeden (örneğin likidite alıp yükselen bir alandan) dönebilir.
+      </div>
+
+      <div class="quiz-box" data-quiz="m2">
+        <h3>Modül 2 Kontrol Sorusu</h3>
+        <div class="quiz-q" data-ans="2" data-exp="Fiyat daha önce test edilen (mitige edilen) bölgelerdeki emirleri doldurduğu için, bir sonraki dönüşte el değmemiş (Fresh) bölge tercih edilir.">
+          <p><strong>1.</strong> Yeni bir giriş bölgesi seçerken neden "mitigate edilmiş" değil "Fresh" bölge aranır?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Fresh bölgeler grafikte her zaman daha küçük göründüğü için</button>
+            <button type="button" class="quiz-opt" data-idx="1">Mitige edilmiş bölgeler sadece geceleri çalıştığı için</button>
+            <button type="button" class="quiz-opt" data-idx="2">Mitige edilmiş bölgedeki bekleyen emirler zaten doldurulmuş olabileceği için</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=2HBtopgoEuU" target="_blank" rel="noopener">SIFIRDAN İLERİ DÜZEY TRADE SİSTEMİ 1</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 3 -->
+    <section class="module-card" id="modul-3">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 3</span>
+          <h2>Fraktal Mantık ve 30m/5m/3m Back-Test Uygulaması</h2>
+        </div>
+        <button type="button" class="done-toggle" data-mod="m3" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p>SMY, "bu kurallar sadece günlük grafikte mi çalışır?" sorusuna <strong>30m / 5m / 3m</strong> back-testiyle cevap verir. Tıpkı bir brokoli dalını koparınca ana brokoliye benzemesi gibi, piyasa da her zaman diliminde aynı kırılım kurallarını tekrarlar.</p>
+          <p>Back-test sırasında dikkat çeken iki kritik pratik kural vardır: (1) Bir Order Block bölgesine aşırı uzun bir fitil atıp hemen dönerse herkesin stobu oraya yığılır; SMY bu tür paritelerde o fitilin likiditesi alınana kadar uzak durmayı veya en fazla 0.5'ini hedeflemeyi tercih eder.</p>
+          <p>(2) Mitige edilen bir destek bölgesi fiyatını yukarı fırlatamayıp tekrar aynı yere geri dönüyorsa görevini yapamamış demektir; kırılmaya çok yakın olduğu için alt yönde fırsat aranır. Ayrıca büyük hedeften önce karşıdaki ilk <strong>unmitigated</strong> bölgede kâr almak gerekir.</p>
+        </div>
+        <div class="tool-box">
+          <h3>Zaman Dilimi Eşleşmeleri (Fraktal)</h3>
+          <table>
+            <thead>
+              <tr><th>Swing (Ana Yapı)</th><th>Internal (İç Yapı / Giriş)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-label="Swing">Günlük / 4H</td><td data-label="Internal">30m / 15m</td></tr>
+              <tr><td data-label="Swing">2H</td><td data-label="Internal">15m</td></tr>
+              <tr><td data-label="Swing">30m</td><td data-label="Internal">5m / 3m</td></tr>
+              <tr><td data-label="Swing">15m</td><td data-label="Internal">3m / 1m</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki örnek (Back-Test):</strong> 30m grafikte Bearish BOS sonrası 5m'de üst üste iki Short işlemiyle talep bölgesine kadar <strong>~3.5–3.75R</strong> hedeflendi. Demand bölgesine çok büyük bir fitil gelince "herkesin stobu burada yığıldı" diyerek dikkat kesildi ve mitige edilen bölgenin görevini yapamadığı anda tekrar Short akışına katıldı.
+      </div>
+
+      <div class="quiz-box" data-quiz="m3">
+        <h3>Modül 3 Kontrol Sorusu</h3>
+        <div class="quiz-q" data-ans="1" data-exp="Bir destek bölgesi test edilmesine (mitige edilmesine) rağmen fiyatı hızlıca uzaklaştıramıyorsa zayıflamıştır.">
+          <p><strong>1.</strong> Mitige edilmiş bir destek bölgesi tepki verip tekrar aynı bölgeye geri gelirse bu neyin işaretidir?</p>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Bölgenin eskisinden 10 kat daha güçlü olduğunun</button>
+            <button type="button" class="quiz-opt" data-idx="1">Bölgenin işini yapamadığının ve kırılma riskinin arttığının</button>
+            <button type="button" class="quiz-opt" data-idx="2">Trendin sonsuza kadar yükseleceğinin</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=eOgivwD82Q8" target="_blank" rel="noopener">SIFIRDAN İLERİ DÜZEY TRADE SİSTEMİ 1 / BACK-TEST</a>
+      </div>
+    </section>
+
+    <section class="glossary-section" id="sozluk">
+      <h2>Bölüm 1 Sözlüğü</h2>
+      <input type="search" id="glossarySearch" placeholder="Terim ara (ör. BOS, IBOS, Strong Low, Fresh, EQ)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <strong>Sıfırdan Trade Sistemi Serisi</strong><br>
+      <span style="font-size:14px; opacity:0.85;">Kaynak: SMY YouTube oynatma listesi. Eğitim amaçlıdır, yatırım tavsiyesi değildir.</span>
+    </div>
+    <div class="btn-row" style="margin-bottom:0;">
+      <a href="index.html" style="padding:10px 16px; border:1.5px solid #62c3de; border-radius:8px; text-decoration:none; font-weight:700;">Ana Sayfa</a>
+      <a href="bolum-2.html" style="padding:10px 16px; background:#62c3de; color:#121622; border-radius:8px; text-decoration:none; font-weight:800;">Sonraki: Bölüm 2 &rarr;</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const P = 'smy_b1_';
+  function saveLS(k, v) { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) {} }
+  function loadLS(k, f) { try { const r = localStorage.getItem(P + k); return r === null ? f : JSON.parse(r); } catch (e) { return f; } }
+  function cssVar(n) { return getComputedStyle(root).getPropertyValue(n).trim(); }
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function addHaloText(svg, x, y, text, color, anchor) {
+    svg.appendChild(svgEl('text', {
+      x, y, fill: color, 'font-size': '13', 'font-weight': '700',
+      'font-family': 'Overpass, sans-serif', 'text-anchor': anchor || 'middle',
+      'paint-order': 'stroke', stroke: cssVar('--panel'), 'stroke-width': '4', 'stroke-linejoin': 'round'
+    }, text));
+  }
+
+  const themeBtn = document.getElementById('themeBtn');
+  let theme = loadLS('theme', 'light');
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+    saveLS('theme', t);
+    drawAll();
+  }
+  themeBtn.addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(theme); });
+
+  let heroM = 'bull';
+  function drawHero() {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, box.clientWidth || 700);
+    const h = 210;
+    box.innerHTML = '';
+    const svg = svgEl('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}` });
+    if (heroM === 'bull') {
+      const pts = `30,170 ${w*0.25},95 ${w*0.42},140 ${w*0.65},48 ${w*0.86},85`;
+      svg.appendChild(svgEl('polyline', { points: pts, fill: 'none', stroke: cssVar('--blue'), 'stroke-width': 3.5 }));
+      svg.appendChild(svgEl('line', { x1: w*0.25, y1: 95, x2: w*0.65, y2: 95, stroke: cssVar('--accent'), 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+      addHaloText(svg, w*0.45, 86, 'BOS (Weak High Kırıldı)', cssVar('--accent'));
+      svg.appendChild(svgEl('circle', { cx: w*0.42, cy: 140, r: 7, fill: cssVar('--blue') }));
+      addHaloText(svg, w*0.42, 165, 'Strong Low (Korunması Beklenir)', cssVar('--blue'));
+      document.getElementById('heroDesc').textContent = 'Bullish trendde yeni tepe yaptıran en düşük bölge Strong Low\'dur. Aşağı kırılmadığı sürece Long yönü korunur.';
+    } else if (heroM === 'bear') {
+      const pts = `30,45 ${w*0.25},115 ${w*0.42},70 ${w*0.65},168 ${w*0.86},125`;
+      svg.appendChild(svgEl('polyline', { points: pts, fill: 'none', stroke: cssVar('--warm'), 'stroke-width': 3.5 }));
+      svg.appendChild(svgEl('line', { x1: w*0.25, y1: 115, x2: w*0.65, y2: 115, stroke: cssVar('--accent'), 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+      addHaloText(svg, w*0.45, 134, 'BOS (Weak Low Kırıldı)', cssVar('--accent'));
+      svg.appendChild(svgEl('circle', { cx: w*0.42, cy: 70, r: 7, fill: cssVar('--warm') }));
+      addHaloText(svg, w*0.42, 50, 'Strong High (Aşılmaması Beklenir)', cssVar('--warm'));
+      document.getElementById('heroDesc').textContent = 'Bearish trendde yeni dip yaptıran en yüksek bölge Strong High\'dır. Hedef alttaki Weak Low bölgesidir.';
+    } else {
+      const pts = `25,175 ${w*0.22},120 ${w*0.32},140 ${w*0.48},55 ${w*0.58},85 ${w*0.72},72 ${w*0.82},135`;
+      svg.appendChild(svgEl('polyline', { points: pts, fill: 'none', stroke: cssVar('--blue'), 'stroke-width': 3 }));
+      svg.appendChild(svgEl('line', { x1: w*0.52, y1: 85, x2: w*0.82, y2: 85, stroke: cssVar('--warm'), 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+      addHaloText(svg, w*0.67, 108, 'IBOS (Pullback Sinyali)', cssVar('--warm'));
+      svg.appendChild(svgEl('line', { x1: 25, y1: 140, x2: w-25, y2: 140, stroke: cssVar('--blue'), 'stroke-width': 2, 'stroke-dasharray': '6 4' }));
+      addHaloText(svg, w*0.25, 160, 'Ana Strong Low (Hâlâ Sağlam)', cssVar('--blue'));
+      document.getElementById('heroDesc').textContent = 'Küçük iç dalgadaki kırılım (IBOS) ana trendi bozmaz; sadece ana Strong Low\'a doğru bir pullback başlangıcıdır.';
+    }
+    box.appendChild(svg);
+  }
+  document.getElementById('heroBtns').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    heroM = b.dataset.m;
+    document.querySelectorAll('#heroBtns button').forEach(btn => btn.classList.toggle('active', btn === b));
+    drawHero();
+  });
+
+  // Modul 1 Step
+  let m1S = 0;
+  const m1Steps = [
+    '1 / 4: Düşen trendde yeni dip yaptıran son tepe (Strong High) işaretlenir.',
+    '2 / 4: Fiyat yeni bir dip yapamaz ve Strong High\'ı ilk kez yukarı zorlar (ilk emare).',
+    '3 / 4: Dikkat: Bu sadece likidite alımı olabilir; hemen atlamak yerine fiyatın üstte kalması beklenir.',
+    '4 / 4: Fiyat kırılan bölgenin üzerinde kalıcı işlem görünce artık Fresh bölgeden Long aranır.'
+  ];
+  function drawM1() {
+    const box = document.getElementById('m1SvgBox');
+    const w = Math.max(260, box.clientWidth || 400);
+    const h = 180;
+    box.innerHTML = '';
+    const svg = svgEl('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}` });
+    svg.appendChild(svgEl('line', { x1: 20, y1: 80, x2: w-20, y2: 80, stroke: cssVar('--warm'), 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+    addHaloText(svg, 80, 72, 'Strong High', cssVar('--warm'));
+    const allPts = [[24,145],[w*0.28,80],[w*0.44,128],[w*0.62,62],[w*0.86,32]];
+    const vis = allPts.slice(0, m1S + 2);
+    svg.appendChild(svgEl('polyline', { points: vis.map(p => p.join(',')).join(' '), fill: 'none', stroke: m1S >= 3 ? cssVar('--blue') : cssVar('--warm'), 'stroke-width': 3.5 }));
+    if (m1S >= 2) {
+      svg.appendChild(svgEl('circle', { cx: w*0.62, cy: 62, r: 6, fill: cssVar('--accent') }));
+    }
+    box.appendChild(svg);
+    document.getElementById('m1Counter').textContent = `${m1S + 1} / 4`;
+    document.getElementById('m1StepDesc').textContent = m1Steps[m1S];
+  }
+  document.getElementById('m1Prev').addEventListener('click', () => { if (m1S > 0) { m1S--; drawM1(); } });
+  document.getElementById('m1Next').addEventListener('click', () => { if (m1S < 3) { m1S++; drawM1(); } });
+
+  // Modul 2 PD Slider
+  const pdSlider = document.getElementById('pdSlider');
+  function drawM2() {
+    const val = parseInt(pdSlider.value, 10);
+    document.getElementById('pdVal').textContent = val;
+    const box = document.getElementById('m2SvgBox');
+    const w = Math.max(240, box.clientWidth || 380);
+    const h = 150;
+    box.innerHTML = '';
+    const svg = svgEl('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}` });
+    svg.appendChild(svgEl('rect', { x: 20, y: 15, width: w-40, height: 60, rx: 4, fill: cssVar('--band-light'), stroke: cssVar('--warm') }));
+    svg.appendChild(svgEl('rect', { x: 20, y: 75, width: w-40, height: 60, rx: 4, fill: cssVar('--band'), stroke: cssVar('--blue') }));
+    svg.appendChild(svgEl('line', { x1: 14, y1: 75, x2: w-14, y2: 75, stroke: cssVar('--accent'), 'stroke-width': 2.5, 'stroke-dasharray': '5 3' }));
+    addHaloText(svg, w-70, 34, 'Pahalı (Premium)', cssVar('--warm'));
+    addHaloText(svg, w-70, 126, 'Ucuz (Discount)', cssVar('--blue'));
+    addHaloText(svg, 56, 70, '0.5 EQ', cssVar('--accent'));
+    const cy = 135 - (val / 100) * 120;
+    svg.appendChild(svgEl('circle', { cx: w * 0.42, cy, r: 8, fill: val > 50 ? cssVar('--warm') : cssVar('--blue') }));
+    box.appendChild(svg);
+    document.getElementById('pdDesc').textContent = val > 50
+      ? `Fiyat %${val} seviyesinde (Pahalı bölge): Short / pullback satışı için uygun, Long için pahalı.`
+      : (val === 50 ? 'Fiyat tam 0.5 EQ denge çizgisinde: Karar bölgesi.' : `Fiyat %${val} seviyesinde (Ucuz bölge): Pullback Short\'u kapatılır, Long fırsatı aranır.`);
+    document.getElementById('pdDesc').style.color = val > 50 ? cssVar('--warm') : cssVar('--blue');
+  }
+  pdSlider.addEventListener('input', drawM2);
+
+  // Progress & Quiz
+  let doneMods = loadLS('doneMods', {});
+  function updateProgress() {
+    const ids = ['m1', 'm2', 'm3'];
+    let cnt = 0;
+    ids.forEach(id => {
+      const ok = !!doneMods[id];
+      if (ok) cnt++;
+      const btn = document.querySelector(`.done-toggle[data-mod="${id}"]`);
+      const dot = document.querySelector(`.dot[data-dot="${id}"]`);
+      if (btn) { btn.setAttribute('aria-pressed', ok ? 'true' : 'false'); btn.classList.toggle('active', ok); btn.textContent = ok ? 'Tamamlandı' : 'Tamamladım'; }
+      if (dot) dot.classList.toggle('done', ok);
+    });
+    document.getElementById('progressText').textContent = `${cnt} / 3 modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(cnt / 3) * 100}%`;
+  }
+  document.querySelectorAll('.done-toggle').forEach(b => {
+    b.addEventListener('click', () => { doneMods[b.dataset.mod] = !doneMods[b.dataset.mod]; saveLS('doneMods', doneMods); updateProgress(); });
+  });
+  updateProgress();
+
+  const quizSaved = loadLS('quiz', {});
+  document.querySelectorAll('.quiz-box').forEach(box => {
+    const qid = box.dataset.quiz;
+    box.querySelectorAll('.quiz-q').forEach((qEl, qi) => {
+      const ans = parseInt(qEl.dataset.ans, 10);
+      const exp = qEl.dataset.exp;
+      const key = `${qid}_${qi}`;
+      const opts = qEl.querySelectorAll('.quiz-opt');
+      const fb = qEl.querySelector('.quiz-fb');
+      function renderQ(ch) {
+        if (ch === undefined) return;
+        opts.forEach((o, i) => {
+          o.classList.remove('correct', 'wrong');
+          if (i === ans) o.classList.add('correct');
+          else if (i === ch) o.classList.add('wrong');
+        });
+        fb.textContent = (ch === ans ? 'Doğru: ' : 'Yanlış: ') + exp;
+        fb.style.color = ch === ans ? cssVar('--blue') : cssVar('--warm');
+      }
+      if (quizSaved[key] !== undefined) renderQ(quizSaved[key]);
+      opts.forEach(o => o.addEventListener('click', () => {
+        const i = parseInt(o.dataset.idx, 10);
+        quizSaved[key] = i; saveLS('quiz', quizSaved); renderQ(i);
+      }));
+    });
+  });
+
+  const terms = [
+    ['BOS', 'Ana Yapı Kırılımı', 'Swing trend yönünde bir önceki tepe veya dibin kırılmasıdır.'],
+    ['IBOS', 'İç Yapı Kırılımı', 'Internal (düşük zaman dilimi) yapıda pullback başlangıcını veya devamını gösteren kırılımdır.'],
+    ['Strong Low / High', 'Güçlü Dip / Tepe', 'Yeni tepe veya dip yaptıran ve trend bozulmadıkça kırılmaması beklenen seviyedir.'],
+    ['Weak High / Low', 'Zayıf Tepe / Dip', 'Trend yönünde kırılması ve hedeflenmesi beklenen bölgedir.'],
+    ['Fresh / Unmitigated', 'El Değmemiş Bölge', 'Henüz fiyat tarafından test edilmemiş, emirlerin dolmayı beklediği bölgedir.'],
+    ['EQ (0.5)', 'Denge Çizgisi', 'Bir itki hareketinin tam ortası; üstü pahalı, altı ucuz bölgedir.']
+  ];
+  const gGrid = document.getElementById('glossaryGrid');
+  function renderGlossary(q) {
+    gGrid.innerHTML = '';
+    const f = (q || '').toLowerCase();
+    terms.filter(t => t.join(' ').toLowerCase().includes(f)).forEach(t => {
+      const d = document.createElement('div');
+      d.className = 'glossary-item';
+      d.innerHTML = `<strong>${t[0]}</strong> <span style="color:var(--muted); font-size:14px;">(${t[1]})</span><p style="margin:6px 0 0 0; font-size:14px;">${t[2]}</p>`;
+      gGrid.appendChild(d);
+    });
+  }
+  renderGlossary('');
+  document.getElementById('glossarySearch').addEventListener('input', (e) => renderGlossary(e.target.value));
+
+  function drawAll() { drawHero(); drawM1(); drawM2(); }
+  new ResizeObserver(() => drawAll()).observe(document.body);
+  applyTheme(theme);
+}
+</script>
+</body>
+</html>

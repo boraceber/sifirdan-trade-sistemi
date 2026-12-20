@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 4: Likidite Konsepti, Market Maker Mantığı ve Risk Disiplini</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f7fb; --text: #181d2c; --muted: #525a70;
+  --band: #ccd3ec; --band-light: #e9ecf7; --panel: #ffffff; --line: #d6dae8;
+  --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88; --btn-text: #ffffff;
+  --footer-bg: #181d2c; --footer-text: #e6e9f4;
+}
+html[data-theme="dark"] {
+  --bg: #121622; --text: #e6e9f4; --muted: #a1a9c0;
+  --band: #232c4a; --band-light: #192036; --panel: #181d2d; --line: #2f3856;
+  --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de; --btn-text: #121622;
+  --footer-bg: #0c0f18; --footer-text: #e6e9f4;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Overpass', sans-serif; font-size: 16px; line-height: 1.6; overflow-x: hidden; }
+a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-weight: 800; line-height: 1.08; margin: 0 0 14px 0; }
+h1 { font-size: clamp(28px, 4.2vw, 46px); }
+h2 { font-size: clamp(24px, 3vw, 34px); }
+h3 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+p { margin: 0 0 14px 0; max-width: 70ch; }
+button { font-family: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+button:hover { background: var(--band-light); }
+button.active, button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+input[type="search"] { font-family: inherit; font-size: 15px; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); width: 100%; }
+.topbar { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 24px 20px 28px 20px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+.topbar-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); font-weight: 600; }
+.hero-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: start; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.info-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+.legend-list { list-style: none; padding: 0; margin: 10px 0 0 0; display: grid; gap: 8px; font-size: 14px; }
+.legend-list li { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; border: 1px solid var(--line); }
+.hero-viz { margin-top: 22px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 18px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+.svg-box { width: 100%; overflow: hidden; }
+.svg-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.step-counter { font-size: 14px; font-weight: 800; color: var(--muted); padding: 0 8px; }
+.main-layout { max-width: 1200px; margin: 0 auto; padding: 28px 20px; display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+.sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+.progress-bar-wrap { width: 100%; height: 10px; background: var(--band-light); border-radius: 6px; overflow: hidden; margin: 8px 0 14px 0; border: 1px solid var(--line); }
+.progress-bar-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.2s ease; }
+.nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); text-decoration: none; color: var(--text); font-weight: 600; font-size: 14px; min-height: 44px; }
+.nav-item a:hover { background: var(--band-light); }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--blue); flex-shrink: 0; }
+.dot.done { background: var(--blue); }
+.module-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 28px; }
+.module-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1.5px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+.mod-label { display: inline-block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-bottom: 18px; }
+.concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 18px 0; }
+.concept-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 8px; padding: 14px; }
+.concept-card h4 { margin: 0 0 6px 0; font-size: 16px; font-weight: 800; }
+.example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 16px 0; }
+.important-box { background: var(--band-light); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 16px 0; }
+.tool-box { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; }
+.big-result { font-size: 24px; font-weight: 800; line-height: 1.2; margin: 8px 0; }
+.sim-log { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 30px; }
+.sim-pill { padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 800; color: var(--btn-text); }
+.quiz-box { border-top: 1.5px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.quiz-q { margin-bottom: 16px; padding: 14px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); }
+.quiz-opts { display: grid; gap: 8px; margin-top: 10px; }
+.quiz-opt { text-align: left; }
+.quiz-opt.correct { background: var(--blue); color: var(--btn-text); border-color: var(--blue); }
+.quiz-opt.wrong { background: var(--warm); color: var(--btn-text); border-color: var(--warm); }
+.quiz-fb { margin-top: 8px; font-size: 14px; font-weight: 600; }
+.sources-row { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+.glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 28px; }
+.glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 16px; }
+.glossary-item { border: 1.5px solid var(--line); border-radius: 8px; padding: 12px; background: var(--bg); }
+.footer { background: var(--footer-bg); color: var(--footer-text); padding: 28px 20px; }
+.footer a { color: #62c3de; }
+.footer-grid { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: center; }
+@media (max-width: 900px) {
+  .hero-grid, .main-layout, .split-grid { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+  .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+  .nav-item { flex-shrink: 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="topbar-nav">
+      <div class="meta-row">
+        <span>Anlatıcı: SMY</span>
+        <span>|</span>
+        <span>Bölüm 4 / 4 (Sıfırdan Trade Sistemi)</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button type="button" id="themeBtn">Koyu Tema</button>
+      </div>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Likidite Konsepti, Market Maker Mantığı ve Risk Disiplini</h1>
+        <p>Piyasa bazen stopları temizlemek için sahte kırılım yapar. Bu son bölümde likidite alımını acele etmeden nasıl onaylayacağını, Market Maker mantığını ve günlük ekran kapatma disiplinini öğreneceksin.</p>
+        <div class="hero-stats">
+          <span class="stat-pill">1 Kaynak Video</span>
+          <span class="stat-pill">3 Modül</span>
+          <span class="stat-pill">4 İnteraktif Araç</span>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Önkoşul ve Renk Anlamları</h3>
+        <p style="font-size:14px; color:var(--muted); margin-bottom:8px;">Bu bölüm <a href="bolum-3.html">Bölüm 3</a>'teki iki sorulu karar matrisinin ve internal SL/TP kuralının doğrudan devamıdır.</p>
+        <ul class="legend-list">
+          <li><span class="swatch" style="background:var(--band);"></span><span>Ana bant: Range ve bölge alanları</span></li>
+          <li><span class="swatch" style="background:var(--blue);"></span><span>Mavi: Onay, hedef ve olumlu senaryo</span></li>
+          <li><span class="swatch" style="background:var(--warm);"></span><span>Sıcak: Stop temizliği ve risk alanı</span></li>
+          <li><span class="swatch" style="background:var(--accent);"></span><span>Pembe: Onay kırılımı (en kritik nokta)</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="hero-viz">
+      <h3>Adım Adım Likidite Range'i</h3>
+      <div class="btn-row">
+        <button type="button" class="active" id="scenBullBtn">Bullish Bölgede Likidite Alımı</button>
+        <button type="button" id="scenBearBtn">Bearish Bölgede Likidite Alımı</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <p id="heroStepText" style="font-weight:700; margin:10px 0;"></p>
+      <div class="btn-row" style="margin-bottom:4px;">
+        <button type="button" id="prevStepBtn">Geri</button>
+        <span class="step-counter" id="stepCounter">1 / 5</span>
+        <button type="button" id="nextStepBtn">İleri</button>
+      </div>
+      <p class="svg-note">temsili, gerçek veri değil</p>
+    </div>
+  </div>
+</header>
+
+<main class="main-layout">
+  <aside class="sidebar">
+    <div style="font-size:14px; font-weight:800;" id="progressText">0 / 3 modül tamamlandı</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <ul class="nav-list" id="sidebarNav">
+      <li class="nav-item"><a href="#mod-1"><span class="dot" data-dot="m1"></span><span>Modül 1: Likidite Range'i Onayı</span></a></li>
+      <li class="nav-item"><a href="#mod-2"><span class="dot" data-dot="m2"></span><span>Modül 2: Market Maker Mantığı</span></a></li>
+      <li class="nav-item"><a href="#mod-3"><span class="dot" data-dot="m3"></span><span>Modül 3: Internal SL/TP &amp; Risk</span></a></li>
+      <li class="nav-item"><a href="#sozluk"><span class="dot" style="border-color:var(--muted);"></span><span>Sözlük</span></a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module-card" id="mod-1">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 1</span>
+          <h2>Likidite Range'i ve Onay Kuralı</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m1" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <p>Sana yeşil ışık yandığını sanıp gaza basmak yerine önce kavşağı kontrol etmek hayat kurtarır. SMY de önce Bölüm 3'teki iki soruyla yönünü (Long mu Short mu) belirler. Diyelim ki <strong>Long</strong> aradığın bölgede fiyat aşağı doğru kırıldı:</p>
+      <p>İlk hata <strong>hemen short'a dönmektir</strong>; çünkü bu bir likidite alımı olabilir. İkinci hata ise "kesin likidite alımı oldu" deyip <strong>hemen long'a atlamaktır</strong>. Likidite alımının onaylanması için fiyatın tekrar yukarı dönüp <strong>o yeni dibi yaptıran Strong High'ı</strong> kırması gerekir.</p>
+      <p>Tersinde, <strong>Short</strong> aradığın bölgede yukarı kırılım gelirse de hemen long'a atlama. Yeni tepeyi yaptıran <strong>Strong Low</strong> aşağı kırıldığında likidite alımı onaylanır ve dönüşünde Short aranır. Peki kırılım nasıl sayılır? SMY için fiyat o bölgenin altında veya üstünde seyredip <strong>1 cent dahi kapatsa</strong> yeterlidir.</p>
+
+      <div class="tool-box">
+        <div class="btn-row">
+          <button type="button" class="active" id="cmpRushBtn">Hatalı: Acele Giriş</button>
+          <button type="button" id="cmpConfBtn">Doğru: Strong High Onayı</button>
+        </div>
+        <div class="svg-box" id="mod1SvgBox"></div>
+        <p id="cmpCaption" style="font-size:14px; font-weight:700; margin:8px 0 0 0;"></p>
+        <p class="svg-note">temsili, gerçek veri değil</p>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> Kırılım onayı gelmeden ne ters yöne dön ne de "likidite alındı" diyerek erken atla. Mumun o seviyenin ötesinde 1 cent dahi kapatması onay için yeterlidir.
+      </div>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="1" data-exp="Likidite alımının onaylanması için yeni dibi yaptıran Strong High'ın yukarı kırılması gerekir.">
+          <div><strong>1.</strong> Long aradığın bölgede aşağı kırılım geldikten sonra likidite alımının onaylandığını ne gösterir?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Aşağı kırılımın hemen ardından tek yeşil mum gelmesi</button>
+            <button type="button" class="quiz-opt" data-idx="1">Fiyatın dönüp yeni dibi yaptıran Strong High'ı kırması</button>
+            <button type="button" class="quiz-opt" data-idx="2">Hacmin azalması</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-answer="0" data-exp="SMY fiyatın o seviyenin altında/üstünde 1 cent dahi kapatmasının kırılım için yeterli olduğunu söyler.">
+          <div><strong>2.</strong> SMY'ye göre mum kapanışı kuralı nasıldır?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Seviyenin altında/üstünde 1 cent dahi kapatması yeterlidir</button>
+            <button type="button" class="quiz-opt" data-idx="1">En az 3 ardışık mum kapatmalıdır</button>
+            <button type="button" class="quiz-opt" data-idx="2">Kapanış gerekmez, fitil değmesi yeterlidir</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=hJPZ05j_0ro" target="_blank" rel="noopener">İLERİ DÜZEY TRADE SİSTEMİ | LİKİDİTE KONSEPTİ İLE TREND TAKİBİ YAPABİLMEK</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module-card" id="mod-2">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 2</span>
+          <h2>Market Maker Mantığı ve Stop Temizliği</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m2" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p>Herkes aynı FVG veya kırılımı gördüğünde, küçük yatırımcıların stopları aynı <strong>Strong</strong> bölgeye yığılır. Bu durum dev bir otoparkta herkesin aynı sıraya park etmesine benzer.</p>
+          <p><strong>Market Maker (piyasa yapıcı)</strong> büyük emrini doldurabilmek için karşıt likiditeye ihtiyaç duyar. O yüzden önce Strong bölgede yığılan stopları temizler ve ardından asıl trendine devam eder.</p>
+          <p>Üstelik bu likidite alındıktan sonra, ters yönde açılan maliyetleri başa baş noktasında kapatmak isteyeceği için bu range'lerin <strong>pullback (geri çekilme)</strong> işlemleri de daha verimli olabilir.</p>
+        </div>
+        <div>
+          <div class="svg-box" id="mod2SvgBox"></div>
+          <p class="svg-note">temsili, gerçek veri değil</p>
+        </div>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h4>Stop Yığılması</h4>
+          <p style="font-size:14px; margin:0;">Herkes aynı FVG/kırılımı görünce stoplar Strong seviyede toplanır.</p>
+        </div>
+        <div class="concept-card">
+          <h4>Emir Doldurma</h4>
+          <p style="font-size:14px; margin:0;">Market Maker yeterli emri toplamak için o stopları tetikler.</p>
+        </div>
+        <div class="concept-card">
+          <h4>Başa Baş Pullback</h4>
+          <p style="font-size:14px; margin:0;">Ters yön maliyetler başa baş kapatılmak istendiğinden pullback verimli olur.</p>
+        </div>
+      </div>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="2" data-exp="Market Maker yeterli emir doldurmak için Strong bölgede yığılan stopları temizler.">
+          <div><strong>1.</strong> Market Maker stopları neden Strong bölgeden temizler?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Grafikteki boşlukları boyamak için</button>
+            <button type="button" class="quiz-opt" data-idx="1">Sadece haftasonu işlemleri için</button>
+            <button type="button" class="quiz-opt" data-idx="2">Yeterli emir doldurabilmek için karşıt likiditeye ihtiyaç duyduğundan</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=hJPZ05j_0ro" target="_blank" rel="noopener">İLERİ DÜZEY TRADE SİSTEMİ | LİKİDİTE KONSEPTİ İLE TREND TAKİBİ YAPABİLMEK</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 3 -->
+    <section class="module-card" id="mod-3">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 3</span>
+          <h2>Kendi Range'inde SL/TP ve Risk Disiplini</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m3" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <h3>Ekip Canlı İşlem Örneği: Yunus / EURNZD</h3>
+          <p>Videoda SMY ekip üyesi <strong>Yunus'un EURNZD</strong> işleminden somut bir ders çıkarır. 15m swing bullish range içinde <strong>3m internal</strong> işlem açtıysan hedefini (TP) swing tepesine değil, <strong>3m internal weak high</strong> seviyesine koyarsın.</p>
+          <p>Aksi hâlde fiyat <strong>+1.8R / +2R</strong> civarından döner ve kazançlı gidecek işlem <strong>-1R</strong> stop ile kapanır.</p>
+          <div class="btn-row">
+            <button type="button" class="active" id="tpGoodBtn">Doğru: 3m Internal Weak High</button>
+            <button type="button" id="tpBadBtn">Yanlış: 15m Swing Tepesi</button>
+          </div>
+          <div class="svg-box" id="mod3SvgBox"></div>
+          <p class="svg-note">temsili, gerçek veri değil</p>
+        </div>
+
+        <div class="tool-box">
+          <h3>Günlük Ekran Kapatma Simülatörü</h3>
+          <p style="font-size:14px; color:var(--muted);">SMY kendisini "tırsak bir trader" olarak tanımlar: günde <strong>2R</strong> bile berekettir. Üst üste <strong>2 stop</strong> ya da <strong>2 TP</strong> (bazen 1 TP) aldığında ekranı kapatır.</p>
+          <div class="btn-row">
+            <button type="button" id="simWinBtn">+2R (TP)</button>
+            <button type="button" id="simLossBtn">-1R (SL)</button>
+            <button type="button" id="simResetBtn">Yeni Gün</button>
+          </div>
+          <div class="sim-log" id="simLog"></div>
+          <div class="big-result" id="simStatus">Durum: Ekran açık (0R)</div>
+          <p id="simNote" style="font-size:14px; color:var(--muted); margin:0;">Henüz işlem girilmedi.</p>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> Günde 2R berekettir. Üst üste 2 stop veya 2 TP geldiğinde o gün ekranı kapatmak seni aşırı işlemden ve duygusal hatadan korur.
+      </div>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="0" data-exp="Yunus / EURNZD örneğinde 3m internal işlemin TP'si 3m internal weak high'a konmalıdır; yoksa +1.8R/+2R'den dönüp -1R olur.">
+          <div><strong>1.</strong> 15m swing bullish range içinde açılan 3m internal işlemde TP nereye konmalıdır?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">3m internal weak high seviyesine</button>
+            <button type="button" class="quiz-opt" data-idx="1">15m swing tepesinin üstüne</button>
+            <button type="button" class="quiz-opt" data-idx="2">Sabit 10R uzaklığa</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-answer="1" data-exp="SMY üst üste 2 stop olduğunda veya 2 TP (bazen 1 TP) aldığında ekranı kapatır.">
+          <div><strong>2.</strong> SMY hangi durumda o günkü ekranını kapatır?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Sadece haftanın son günü</button>
+            <button type="button" class="quiz-opt" data-idx="1">Üst üste 2 stop veya 2 TP (bazen 1 TP) aldığında</button>
+            <button type="button" class="quiz-opt" data-idx="2">10 işlem tamamladığında</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=hJPZ05j_0ro" target="_blank" rel="noopener">İLERİ DÜZEY TRADE SİSTEMİ | LİKİDİTE KONSEPTİ İLE TREND TAKİBİ YAPABİLMEK</a>
+      </div>
+    </section>
+
+    <!-- SÖZLÜK -->
+    <section class="glossary-section" id="sozluk">
+      <h2>Sözlük</h2>
+      <p style="font-size:15px; color:var(--muted);">Bölüm 4'te geçen kavramları hızlıca ara.</p>
+      <input type="search" id="glossarySearch" placeholder="Terim ara (ör. likidite, Market Maker, TP)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <div style="font-weight:800; margin-bottom:6px;">Sıfırdan Trade Sistemi — Bölüm 4 / 4</div>
+      <div style="font-size:14px; opacity:0.85;">Kaynak: SMY YouTube oynatma listesi. Eğitim amaçlıdır, yatırım tavsiyesi değildir.</div>
+    </div>
+    <div class="btn-row" style="margin-bottom:0;">
+      <a href="bolum-3.html" style="padding:10px 14px; border:1.5px solid #62c3de; border-radius:8px; text-decoration:none;">Önceki: Bölüm 3</a>
+      <a href="index.html" style="padding:10px 14px; background:#62c3de; color:#0c0f18; font-weight:700; border-radius:8px; text-decoration:none;">Eğitim Merkezine Dön</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'smy_b4_';
+  const getLS = (k, def) => { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } };
+  const setLS = (k, v) => { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} };
+
+  const themeBtn = document.getElementById('themeBtn');
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  };
+  let curTheme = getLS('theme', 'light');
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = curTheme === 'dark' ? 'light' : 'dark';
+    setLS('theme', curTheme);
+    applyTheme(curTheme);
+    renderAllSvgs();
+  });
+
+  const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  // Progress
+  const modIds = ['m1', 'm2', 'm3'];
+  const updateProgress = () => {
+    let c = 0;
+    modIds.forEach(id => {
+      const done = getLS('done_' + id, '0') === '1';
+      if (done) c++;
+      const btn = document.querySelector(`.done-btn[data-mod="${id}"]`);
+      if (btn) { btn.setAttribute('aria-pressed', done ? 'true' : 'false'); btn.textContent = done ? 'Tamamlandı' : 'Tamamladım'; btn.classList.toggle('active', done); }
+      const dot = document.querySelector(`.dot[data-dot="${id}"]`);
+      if (dot) dot.classList.toggle('done', done);
+    });
+    document.getElementById('progressText').textContent = `${c} / ${modIds.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(c / modIds.length) * 100}%`;
+  };
+  document.querySelectorAll('.done-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-mod');
+      setLS('done_' + id, getLS('done_' + id, '0') === '1' ? '0' : '1');
+      updateProgress();
+    });
+  });
+  updateProgress();
+
+  // Hero step-by-step Liquidity Range
+  let scen = 'bull';
+  let step = 0;
+  const stepsText = {
+    bull: [
+      '1. Long aradığın anahtar bölgedesin; henüz yön değiştirmek için erken.',
+      '2. Fiyat aşağı kırılım yapar. Hemen short açma, bu bir stop temizliği olabilir.',
+      '3. Hemen "likidite alındı" diyerek long da açma; onayı bekle.',
+      '4. Fiyat dönüp yeni dibi yaptıran Strong High seviyesini 1 cent dahi üstte kapatarak kırar.',
+      '5. Likidite alımı onaylandı! Artık geri dönüşte Long aranır.'
+    ],
+    bear: [
+      '1. Short aradığın anahtar bölgedesin; yukarı yönlü baskıyı izliyorsun.',
+      '2. Fiyat yukarı kırılım yapar. Hemen long açma, likidite alımı olabilir.',
+      '3. Hemen short da açma; yeni tepeyi yaptıran Strong Low kırılmalı.',
+      '4. Fiyat aşağı dönüp Strong Low seviyesini 1 cent dahi altta kapatarak kırar.',
+      '5. Likidite alımı onaylandı! Artık dönüşte Short aranır.'
+    ]
+  };
+  const renderHeroSvg = () => {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.floor(box.clientWidth || 720));
+    const h = 220;
+    const bg = cssVar('--panel'), fg = cssVar('--text'), muted = cssVar('--muted'), band = cssVar('--band-light');
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), line = cssVar('--line');
+    const isBull = scen === 'bull';
+    const pts = isBull
+      ? [[40,90],[130,130],[220,75],[320,185],[440,50],[560,120],[660,35]]
+      : [[40,130],[130,90],[220,145],[320,35],[440,170],[560,100],[660,185]];
+    const sx = (x) => 20 + (x / 700) * (w - 40);
+    const visCount = Math.min(pts.length, step + 3);
+    const d = pts.slice(0, visCount).map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p[0]).toFixed(1)} ${p[1]}`).join(' ');
+    const keyLvl = isBull ? 75 : 145;
+    const sweptY = isBull ? 130 : 90;
+
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Likidite Range adımları">
+      <rect x="${sx(20)}" y="${isBull ? 128 : 40}" width="${sx(680) - sx(20)}" height="52" fill="${band}" stroke="${line}" stroke-dasharray="5 4"/>
+      <line x1="${sx(20)}" y1="${sweptY}" x2="${sx(680)}" y2="${sweptY}" stroke="${warm}" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <text x="${sx(26)}" y="${sweptY + (isBull ? 16 : -6)}" font-size="11" font-weight="700" fill="${warm}" stroke="${bg}" stroke-width="3" paint-order="stroke">${isBull ? 'Likidite / Stop Hattı' : 'Likidite / Stop Hattı'}</text>
+      ${step >= 3 ? `<line x1="${sx(20)}" y1="${keyLvl}" x2="${sx(680)}" y2="${keyLvl}" stroke="${accent}" stroke-width="2.2" stroke-dasharray="6 4"/>
+      <text x="${sx(220)}" y="${keyLvl + (isBull ? -8 : 16)}" font-size="12" font-weight="800" fill="${accent}" stroke="${bg}" stroke-width="3" paint-order="stroke">${isBull ? 'Strong High Kırıldı (Onay)' : 'Strong Low Kırıldı (Onay)'}</text>` : ''}
+      <path d="${d}" fill="none" stroke="${step >= 4 ? blue : fg}" stroke-width="3.2" stroke-linejoin="round"/>
+      ${pts.slice(0, visCount).map((p, i) => `<circle cx="${sx(p[0])}" cy="${p[1]}" r="${i === 3 ? 6 : 4}" fill="${i === 3 ? warm : (i >= 4 ? accent : fg)}"/>`).join('')}
+    </svg>`;
+    document.getElementById('heroStepText').textContent = stepsText[scen][step];
+    document.getElementById('stepCounter').textContent = `${step + 1} / 5`;
+    document.getElementById('prevStepBtn').disabled = step === 0;
+    document.getElementById('nextStepBtn').disabled = step === 4;
+  };
+  document.getElementById('prevStepBtn').addEventListener('click', () => { if (step > 0) { step--; renderHeroSvg(); } });
+  document.getElementById('nextStepBtn').addEventListener('click', () => { if (step < 4) { step++; renderHeroSvg(); } });
+  document.getElementById('scenBullBtn').addEventListener('click', () => { scen = 'bull'; step = 0; document.getElementById('scenBullBtn').classList.add('active'); document.getElementById('scenBearBtn').classList.remove('active'); renderHeroSvg(); });
+  document.getElementById('scenBearBtn').addEventListener('click', () => { scen = 'bear'; step = 0; document.getElementById('scenBearBtn').classList.add('active'); document.getElementById('scenBullBtn').classList.remove('active'); renderHeroSvg(); });
+
+  // MOD 1 Comparison
+  let cmpMode = 'rush';
+  const renderMod1Svg = () => {
+    const box = document.getElementById('mod1SvgBox');
+    const w = Math.max(300, Math.floor(box.clientWidth || 700));
+    const h = 150;
+    const fg = cssVar('--text'), warm = cssVar('--warm'), blue = cssVar('--blue'), accent = cssVar('--accent'), bg = cssVar('--panel');
+    const sx = (x) => 20 + (x / 700) * (w - 40);
+    const d = `M ${sx(40)} 60 L ${sx(160)} 95 L ${sx(260)} 45 L ${sx(360)} 128 L ${sx(490)} 32 L ${sx(620)} 75`;
+    const isRush = cmpMode === 'rush';
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Acele giriş ve onaylı giriş karşılaştırması">
+      <line x1="${sx(20)}" y1="45" x2="${sx(680)}" y2="45" stroke="${isRush ? cssVar('--line') : accent}" stroke-width="2" stroke-dasharray="6 4"/>
+      <path d="${d}" fill="none" stroke="${fg}" stroke-width="3"/>
+      <circle cx="${sx(isRush ? 360 : 490)}" cy="${isRush ? 128 : 32}" r="7" fill="${isRush ? warm : blue}"/>
+      <text x="${sx(isRush ? 375 : 504)}" y="${isRush ? 132 : 36}" font-size="12" font-weight="800" fill="${isRush ? warm : blue}" stroke="${bg}" stroke-width="3" paint-order="stroke">${isRush ? 'Onaysız Atlayış (Riskli)' : 'Onay Sonrası Giriş'}</text>
+    </svg>`;
+    document.getElementById('cmpCaption').textContent = isRush
+      ? 'Hatalı: Aşağı kırılım gelir gelmez onay beklemeden short veya long açmak risk yaratır.'
+      : 'Doğru: Fiyat Strong High üzerinde 1 cent dahi kapatınca likidite alımı onaylanır.';
+  };
+  document.getElementById('cmpRushBtn').addEventListener('click', () => { cmpMode = 'rush'; document.getElementById('cmpRushBtn').classList.add('active'); document.getElementById('cmpConfBtn').classList.remove('active'); renderMod1Svg(); });
+  document.getElementById('cmpConfBtn').addEventListener('click', () => { cmpMode = 'conf'; document.getElementById('cmpConfBtn').classList.add('active'); document.getElementById('cmpRushBtn').classList.remove('active'); renderMod1Svg(); });
+
+  // MOD 2 SVG: Market Maker stop sweep
+  const renderMod2Svg = () => {
+    const box = document.getElementById('mod2SvgBox');
+    const w = Math.max(260, Math.floor(box.clientWidth || 420));
+    const h = 190;
+    const fg = cssVar('--text'), warm = cssVar('--warm'), blue = cssVar('--blue'), band = cssVar('--band-light'), bg = cssVar('--panel');
+    const sx = (x) => 16 + (x / 400) * (w - 32);
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Market Maker stop temizliği">
+      <rect x="${sx(20)}" y="110" width="${sx(380) - sx(20)}" height="36" fill="${band}" stroke="${warm}" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="${sx(26)}" y="132" font-size="11" font-weight="800" fill="${warm}">Yığılan Stoplar (Strong Bölge)</text>
+      <path d="M ${sx(20)} 75 L ${sx(110)} 110 L ${sx(180)} 60 L ${sx(235)} 158 L ${sx(315)} 30 L ${sx(375)} 82" fill="none" stroke="${blue}" stroke-width="3"/>
+      <circle cx="${sx(235)}" cy="${158}" r="6" fill="${warm}"/>
+      <text x="${sx(235)}" y="178" text-anchor="middle" font-size="11" font-weight="800" fill="${warm}" stroke="${bg}" stroke-width="3" paint-order="stroke">Stop Temizliği &amp; Emir Dolumu</text>
+    </svg>`;
+  };
+
+  // MOD 3 SVG: Yunus EURNZD TP comparison
+  let tpGood = true;
+  const renderMod3Svg = () => {
+    const box = document.getElementById('mod3SvgBox');
+    const w = Math.max(260, Math.floor(box.clientWidth || 420));
+    const h = 175;
+    const fg = cssVar('--text'), warm = cssVar('--warm'), blue = cssVar('--blue'), accent = cssVar('--accent'), bg = cssVar('--panel');
+    const sx = (x) => 16 + (x / 400) * (w - 32);
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Internal TP ve Swing TP karşılaştırması">
+      <line x1="${sx(20)}" y1="24" x2="${sx(380)}" y2="24" stroke="${warm}" stroke-width="1.8" stroke-dasharray="5 4"/>
+      <text x="${sx(24)}" y="18" font-size="11" font-weight="700" fill="${warm}">15m Swing Tepesi (Uzak)</text>
+      <line x1="${sx(20)}" y1="68" x2="${sx(380)}" y2="68" stroke="${blue}" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="${sx(24)}" y="62" font-size="11" font-weight="800" fill="${blue}">3m Internal Weak High (+1.8R/+2R)</text>
+      <path d="M ${sx(30)} 135 L ${sx(110)} 120 L ${sx(210)} 68 L ${sx(300)} 150" fill="none" stroke="${fg}" stroke-width="3"/>
+      <circle cx="${sx(210)}" cy="68" r="6" fill="${tpGood ? blue : accent}"/>
+      <text x="${sx(210)}" y="${tpGood ? 86 : 164}" text-anchor="middle" font-size="11" font-weight="800" fill="${tpGood ? blue : warm}" stroke="${bg}" stroke-width="3" paint-order="stroke">${tpGood ? 'TP Alındı' : 'Geri Döndü (-1R)'}</text>
+    </svg>`;
+  };
+  document.getElementById('tpGoodBtn').addEventListener('click', () => { tpGood = true; document.getElementById('tpGoodBtn').classList.add('active'); document.getElementById('tpBadBtn').classList.remove('active'); renderMod3Svg(); });
+  document.getElementById('tpBadBtn').addEventListener('click', () => { tpGood = false; document.getElementById('tpBadBtn').classList.add('active'); document.getElementById('tpGoodBtn').classList.remove('active'); renderMod3Svg(); });
+
+  // Daily risk simulator
+  let simItems = [];
+  const renderSim = () => {
+    const log = document.getElementById('simLog');
+    const total = simItems.reduce((a, b) => a + b, 0);
+    log.innerHTML = simItems.map(v => `<span class="sim-pill" style="background:${v > 0 ? 'var(--blue)' : 'var(--warm)'};">${v > 0 ? '+2R' : '-1R'}</span>`).join('');
+    let consecLoss = 0, consecWin = 0, closed = false, reason = '';
+    for (const v of simItems) {
+      if (v > 0) { consecWin++; consecLoss = 0; }
+      else { consecLoss++; consecWin = 0; }
+      if (consecLoss >= 2) { closed = true; reason = 'Üst üste 2 stop geldi — ekranı kapat.'; break; }
+      if (consecWin >= 2) { closed = true; reason = 'Üst üste 2 TP geldi — günde 2R+ bereket, ekranı kapat.'; break; }
+    }
+    document.getElementById('simStatus').textContent = closed ? `Durum: Ekran KAPALI (${total > 0 ? '+' : ''}${total}R)` : `Durum: Ekran açık (${total > 0 ? '+' : ''}${total}R)`;
+    document.getElementById('simStatus').style.color = closed ? 'var(--accent)' : 'var(--text)';
+    document.getElementById('simNote').textContent = closed ? reason : (simItems.length ? 'Kurallar hâlâ devam ediyor.' : 'Henüz işlem girilmedi.');
+    document.getElementById('simWinBtn').disabled = closed;
+    document.getElementById('simLossBtn').disabled = closed;
+  };
+  document.getElementById('simWinBtn').addEventListener('click', () => { simItems.push(2); renderSim(); });
+  document.getElementById('simLossBtn').addEventListener('click', () => { simItems.push(-1); renderSim(); });
+  document.getElementById('simResetBtn').addEventListener('click', () => { simItems = []; renderSim(); });
+  renderSim();
+
+  // Quizzes
+  document.querySelectorAll('.quiz-q').forEach((qEl, qi) => {
+    const ans = Number(qEl.getAttribute('data-answer'));
+    const exp = qEl.getAttribute('data-exp');
+    const fb = qEl.querySelector('.quiz-fb');
+    const saved = getLS('quiz_' + qi, '');
+    const mark = (idx) => {
+      qEl.querySelectorAll('.quiz-opt').forEach((b, bi) => {
+        b.classList.remove('correct', 'wrong');
+        if (bi === idx) b.classList.add(idx === ans ? 'correct' : 'wrong');
+      });
+      fb.style.color = idx === ans ? 'var(--blue)' : 'var(--warm)';
+      fb.textContent = (idx === ans ? 'Doğru: ' : 'Tekrar bak: ') + exp;
+    };
+    if (saved !== '') mark(Number(saved));
+    qEl.querySelectorAll('.quiz-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.getAttribute('data-idx'));
+        setLS('quiz_' + qi, String(idx));
+        mark(idx);
+      });
+    });
+  });
+
+  // Glossary
+  const glossary = [
+    { term: 'Likidite Range\'i', tr: 'Sahte Kırılım Aralığı', desc: 'Anahtar bölgede stoplar temizlendikten sonra Strong ucun kırılmasıyla onaylanan aralık.' },
+    { term: 'Strong High / Low', tr: 'Güçlü Tepe / Dip', desc: 'Yeni dip veya tepe yaptıran kritik nokta; kırılması likidite alımını onaylar.' },
+    { term: 'Market Maker', tr: 'Piyasa Yapıcı', desc: 'Yeterli emir doldurabilmek için yığılmış stopları temizleyen büyük aktör.' },
+    { term: 'Stop Temizliği', tr: 'Likidite Alımı', desc: 'Fiyatın birikmiş stopları tetikleyip asıl yönüne dönmesi.' },
+    { term: 'Mum Kapanışı', tr: 'Kırılım Onayı', desc: 'SMY\'ye göre fiyatın ilgili seviyenin ötesinde 1 cent dahi kapatması.' },
+    { term: 'Internal Weak High', tr: 'İç Zayıf Tepe', desc: 'Alt zaman diliminde açılan long işlemin doğal TP hedefi.' },
+    { term: 'Risk Disiplini', tr: 'Ekran Kapatma Kuralı', desc: 'Üst üste 2 stop veya 2 TP (bazen 1 TP) sonrası günü kapatma alışkanlığı.' }
+  ];
+  const gGrid = document.getElementById('glossaryGrid');
+  const renderGlossary = (q = '') => {
+    const f = q.trim().toLowerCase();
+    const list = glossary.filter(g => !f || g.term.toLowerCase().includes(f) || g.tr.toLowerCase().includes(f) || g.desc.toLowerCase().includes(f));
+    gGrid.innerHTML = list.map(g => `<div class="glossary-item"><div style="font-weight:800;">${g.term}</div><div style="font-size:13px; color:var(--blue); font-weight:700; margin-bottom:4px;">${g.tr}</div><div style="font-size:14px;">${g.desc}</div></div>`).join('') || '<div style="color:var(--muted);">Eşleşen terim bulunamadı.</div>';
+  };
+  renderGlossary();
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+
+  const renderAllSvgs = () => {
+    renderHeroSvg();
+    renderMod1Svg();
+    renderMod2Svg();
+    renderMod3Svg();
+  };
+  renderAllSvgs();
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => renderAllSvgs());
+    ['heroSvgBox', 'mod1SvgBox', 'mod2SvgBox', 'mod3SvgBox'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) ro.observe(el);
+    });
+  }
+}
+</script>
+</body>
+</html>

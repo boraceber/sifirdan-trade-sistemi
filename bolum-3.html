@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 3: Sürdürülebilir Sistem, İki Sorulu Karar Matrisi ve XAU Back-Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f7fb; --text: #181d2c; --muted: #525a70;
+  --band: #ccd3ec; --band-light: #e9ecf7; --panel: #ffffff; --line: #d6dae8;
+  --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88; --btn-text: #ffffff;
+  --footer-bg: #181d2c; --footer-text: #e6e9f4;
+}
+html[data-theme="dark"] {
+  --bg: #121622; --text: #e6e9f4; --muted: #a1a9c0;
+  --band: #232c4a; --band-light: #192036; --panel: #181d2d; --line: #2f3856;
+  --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de; --btn-text: #121622;
+  --footer-bg: #0c0f18; --footer-text: #e6e9f4;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Overpass', sans-serif; font-size: 16px; line-height: 1.6; overflow-x: hidden; }
+a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-weight: 800; line-height: 1.08; margin: 0 0 14px 0; }
+h1 { font-size: clamp(28px, 4.2vw, 46px); }
+h2 { font-size: clamp(24px, 3vw, 34px); }
+h3 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+p { margin: 0 0 14px 0; max-width: 70ch; }
+button { font-family: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
+button:hover { background: var(--band-light); }
+button.active, button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+input[type="search"], input[type="range"] { font-family: inherit; font-size: 15px; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); width: 100%; }
+input[type="range"] { padding: 0; border: none; background: transparent; min-height: 32px; accent-color: var(--blue); }
+.topbar { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 24px 20px 28px 20px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+.topbar-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); font-weight: 600; }
+.hero-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: start; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.stat-pill { background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+.info-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+.legend-list { list-style: none; padding: 0; margin: 10px 0 0 0; display: grid; gap: 8px; font-size: 14px; }
+.legend-list li { display: flex; align-items: center; gap: 8px; }
+.swatch { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; border: 1px solid var(--line); }
+.hero-viz { margin-top: 22px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 18px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.svg-box { width: 100%; overflow: hidden; }
+.svg-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.main-layout { max-width: 1200px; margin: 0 auto; padding: 28px 20px; display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+.sidebar { position: sticky; top: 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; }
+.progress-bar-wrap { width: 100%; height: 10px; background: var(--band-light); border-radius: 6px; overflow: hidden; margin: 8px 0 14px 0; border: 1px solid var(--line); }
+.progress-bar-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.2s ease; }
+.nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.nav-item a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line); text-decoration: none; color: var(--text); font-weight: 600; font-size: 14px; min-height: 44px; }
+.nav-item a:hover { background: var(--band-light); }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--blue); flex-shrink: 0; }
+.dot.done { background: var(--blue); }
+.module-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 28px; }
+.module-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1.5px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+.mod-label { display: inline-block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-bottom: 18px; }
+.concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 18px 0; }
+.concept-card { background: var(--band-light); border: 1.5px solid var(--line); border-radius: 8px; padding: 14px; }
+.concept-card h4 { margin: 0 0 6px 0; font-size: 16px; font-weight: 800; }
+.example-box { background: var(--band-light); border-left: 4px solid var(--blue); border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 16px 0; }
+.important-box { background: var(--band-light); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 16px 0; }
+.tool-box { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; }
+.check-list { list-style: none; padding: 0; margin: 10px 0 14px 0; display: grid; gap: 8px; }
+.check-list label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 15px; }
+.check-list input[type="checkbox"] { width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; accent-color: var(--blue); }
+.big-result { font-size: 26px; font-weight: 800; line-height: 1.15; margin: 8px 0; }
+.formula-note { font-size: 13px; color: var(--muted); font-weight: 600; }
+.copy-status { font-size: 13px; color: var(--blue); font-weight: 700; margin-left: 8px; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+th, td { border: 1.5px solid var(--line); padding: 10px 12px; text-align: left; }
+th { background: var(--band-light); font-weight: 800; }
+.quiz-box { border-top: 1.5px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.quiz-q { margin-bottom: 16px; padding: 14px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); }
+.quiz-opts { display: grid; gap: 8px; margin-top: 10px; }
+.quiz-opt { text-align: left; }
+.quiz-opt.correct { background: var(--blue); color: var(--btn-text); border-color: var(--blue); }
+.quiz-opt.wrong { background: var(--warm); color: var(--btn-text); border-color: var(--warm); }
+.quiz-fb { margin-top: 8px; font-size: 14px; font-weight: 600; }
+.sources-row { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+.glossary-section { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 28px; }
+.glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 16px; }
+.glossary-item { border: 1.5px solid var(--line); border-radius: 8px; padding: 12px; background: var(--bg); }
+.footer { background: var(--footer-bg); color: var(--footer-text); padding: 28px 20px; }
+.footer a { color: #62c3de; }
+.footer-grid { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: center; }
+@media (max-width: 900px) {
+  .hero-grid, .main-layout, .split-grid { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+  .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+  .nav-item { flex-shrink: 0; }
+}
+@media (max-width: 680px) {
+  table, thead, tbody, th, td, tr { display: block; }
+  thead tr { position: absolute; top: -9999px; left: -9999px; }
+  tr { border: 1.5px solid var(--line); border-radius: 8px; margin-bottom: 12px; padding: 8px; background: var(--panel); }
+  td { border: none; border-bottom: 1px solid var(--line); position: relative; padding: 8px 8px 8px 46%; }
+  td:last-child { border-bottom: none; }
+  td::before { content: attr(data-label); position: absolute; left: 8px; width: 42%; font-weight: 800; color: var(--muted); }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="topbar-nav">
+      <div class="meta-row">
+        <span>Anlatıcı: SMY</span>
+        <span>|</span>
+        <span>Bölüm 3 / 4 (Sıfırdan Trade Sistemi)</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button type="button" id="themeBtn">Koyu Tema</button>
+      </div>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <h1>Sürdürülebilir Sistem, İki Sorulu Karar Matrisi ve XAU Back-Test</h1>
+        <p>Tek bir giriş şekli bilmek seni kârlı yapmaz; asıl farkı o şekli nerede kullanacağını söyleyen bir sistem yaratır. Bu bölümde SMY'nin iki sorulu karar matrisini, %50 yetersiz mitigasyon kuralını ve 1 aylık altın (XAU) back-test sonuçlarını inceleyeceksin.</p>
+        <div class="hero-stats">
+          <span class="stat-pill">2 Kaynak Video</span>
+          <span class="stat-pill">4 Modül</span>
+          <span class="stat-pill">4 İnteraktif Araç</span>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Önkoşul ve Renk Anlamları</h3>
+        <p style="font-size:14px; color:var(--muted); margin-bottom:8px;">Önce <a href="bolum-1.html">Bölüm 1</a> (Strong/Weak, EQ) ve <a href="bolum-2.html">Bölüm 2</a> (Order Flow kutuları, BOS/IBOS) konularını bitirmiş olman işini kolaylaştırır.</p>
+        <ul class="legend-list">
+          <li><span class="swatch" style="background:var(--band);"></span><span>Ana bant: Range ve bölge alanları</span></li>
+          <li><span class="swatch" style="background:var(--blue);"></span><span>Mavi: Hedef, doğru ve onaylı yön</span></li>
+          <li><span class="swatch" style="background:var(--warm);"></span><span>Sıcak: Risk, dikkat ve stop bölgesi</span></li>
+          <li><span class="swatch" style="background:var(--accent);"></span><span>Pembe: En kritik kural / karar noktası</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="hero-viz">
+      <h3>Canlı Karar Matrisi: Fiyat Nerede, Yön Ne?</h3>
+      <p style="font-size:15px; color:var(--muted);">Aşağıdaki dört durumdan birini seç. Fiyatın ana range (aralık) içinde mi dışında mı olduğuna göre mıknatıs hedefi anında değişir.</p>
+      <div class="btn-row" id="heroMatrixBtns">
+        <button type="button" class="active" data-case="bull_in">Bullish + Range İçi</button>
+        <button type="button" data-case="bull_out">Bullish + Range Dışı</button>
+        <button type="button" data-case="bear_in">Bearish + Range İçi</button>
+        <button type="button" data-case="bear_out">Bearish + Range Dışı</button>
+      </div>
+      <div class="svg-box" id="heroSvgBox"></div>
+      <p id="heroCaption" style="font-weight:700; margin:10px 0 4px 0;"></p>
+      <p class="svg-note">temsili, gerçek veri değil</p>
+    </div>
+  </div>
+</header>
+
+<main class="main-layout">
+  <aside class="sidebar">
+    <div style="font-size:14px; font-weight:800;" id="progressText">0 / 4 modül tamamlandı</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <ul class="nav-list" id="sidebarNav">
+      <li class="nav-item"><a href="#mod-1"><span class="dot" data-dot="m1"></span><span>Modül 1: Model mi, Sistem mi?</span></a></li>
+      <li class="nav-item"><a href="#mod-2"><span class="dot" data-dot="m2"></span><span>Modül 2: İki Sorulu Matris</span></a></li>
+      <li class="nav-item"><a href="#mod-3"><span class="dot" data-dot="m3"></span><span>Modül 3: %50 Mitigasyon Kuralı</span></a></li>
+      <li class="nav-item"><a href="#mod-4"><span class="dot" data-dot="m4"></span><span>Modül 4: XAU 1 Aylık Back-Test</span></a></li>
+      <li class="nav-item"><a href="#sozluk"><span class="dot" style="border-color:var(--muted);"></span><span>Sözlük</span></a></li>
+    </ul>
+  </aside>
+
+  <div>
+    <!-- MODÜL 1 -->
+    <section class="module-card" id="mod-1">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 1</span>
+          <h2>Model mi, Sistem mi?</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m1" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p>Bir aşçıya sadece "soğanı ince doğra" dersen elinde bir tarif olmaz, sadece bir kesim tekniği olur. Trade dünyasında da tek başına bir giriş tetiği bilmek <strong>modeldir (entry model)</strong>; onu nerede, ne zaman ve hangi hedefle kullanacağını söyleyen bütüne <strong>sistem (trading system)</strong> denir.</p>
+          <p>SMY bu videoda sürdürülebilir bir sistemin tam olarak üç parçadan oluştuğunu anlatıyor. Bu üç parçadan biri bile eksikse grafiğe baktığında her mum sana işlem fırsatı gibi görünür ve gereksiz yere stop olursun.</p>
+          <p>SMY'nin altını çizdiği önemli bir gerçek daha var: <strong>traderlığın %90'ı beklemektir</strong>. Bu sistem genelde <strong>1.8R ile 2R</strong> arası, en fazla <strong>2.5R – 3R</strong> civarı kazanç hedefler.</p>
+        </div>
+        <div class="tool-box">
+          <h3>Sistem Kontrol Listesi</h3>
+          <p style="font-size:14px; color:var(--muted);">İşleme bakmadan önce bu 3 bileşenin hepsi tamam mı? İşaretlerin tarayıcıda saklanır.</p>
+          <ul class="check-list" id="sysChecklist">
+            <li><label><input type="checkbox" data-chk="c1"><span><strong>1. Anahtar Bölge (Key Zone):</strong> Fiyat hangi önemli bölgede?</span></label></li>
+            <li><label><input type="checkbox" data-chk="c2"><span><strong>2. İşleme Giriş Seviyeleri:</strong> Range yönü ve hedef sınır belli mi?</span></label></li>
+            <li><label><input type="checkbox" data-chk="c3"><span><strong>3. Giriş Modeli (Entry Model):</strong> Alt zaman diliminde onay geldi mi?</span></label></li>
+          </ul>
+          <div class="btn-row" style="margin-bottom:0; align-items:center;">
+            <button type="button" id="copyChecklistBtn">Listeyi Kopyala</button>
+            <span id="copyStatus" class="copy-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <h4>Anahtar Bölge (Key Zone)</h4>
+          <p style="font-size:14px; margin:0;">Fiyatın tepki vermesini beklediğin üst zaman dilimi bölgesi.</p>
+        </div>
+        <div class="concept-card">
+          <h4>İşleme Giriş Seviyeleri</h4>
+          <p style="font-size:14px; margin:0;">Giriş, stop (SL) ve hedef (TP) sınırlarının hangi range'e göre çizileceği.</p>
+        </div>
+        <div class="concept-card">
+          <h4>Giriş Modeli (Entry Model)</h4>
+          <p style="font-size:14px; margin:0;">Fiyat anahtar bölgeye geldiğinde tetiğe basmanı sağlayan kural.</p>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki örnek:</strong> "Asya hayı (Asya seansı tepesi) alındı, hemen short gir" cümlesi tek başına yalnızca bir <strong>modeldir</strong>, sistem değildir. Çünkü fiyat yükseliş trendindeyse ve henüz anahtar bölgeye gelmediyse, o modeli yanlış yerde kullanmış olursun.
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> Sistem sana her gün işlem vermez. Traderlığın %90'ı beklemekten ibarettir; şartlar oturmadan açılan her işlem sistem dışı riske girer.
+      </div>
+
+      <div class="svg-box" id="mod1SvgBox"></div>
+      <p class="svg-note">temsili, gerçek veri değil</p>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="1" data-exp="Anahtar bölge ve yön kuralı olmayan tekil bir giriş tetiği sadece modeldir.">
+          <div><strong>1.</strong> "Asya tepesi alındı, short aç" kuralı SMY'ye göre neden tek başına sistem sayılmaz?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Asya seansında hacim düşük olduğu için</button>
+            <button type="button" class="quiz-opt" data-idx="1">Nerede ve hangi şartta kullanılacağını söylemediği için sadece modeldir</button>
+            <button type="button" class="quiz-opt" data-idx="2">Sadece 5R üstü hedeflerde çalıştığı için</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-answer="0" data-exp="SMY sürdürülebilir sistemin genelde 1.8R–2R, en fazla 2.5R–3R verdiğini belirtir.">
+          <div><strong>2.</strong> Bu sürdürülebilir sistem genelde kaç R aralığında sonuç verir?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Genelde 1.8R – 2R (en fazla 2.5R – 3R)</button>
+            <button type="button" class="quiz-opt" data-idx="1">En az 8R – 10R</button>
+            <button type="button" class="quiz-opt" data-idx="2">Sabit 0.5R</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=lcSxyVdSnQM" target="_blank" rel="noopener">SIFIRDAN İLERİ DÜZEY TRADE SİSTEMİ | SÜRDÜRÜLEBİLİR BİR SİSTEME SAHİP OLMAK</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 2 -->
+    <section class="module-card" id="mod-2">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 2</span>
+          <h2>İki Sorulu Karar Matrisi ve Mıknatıs Kuralı</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m2" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <p>Bir kavşağa geldiğinde sadece iki şeye bakarsın: ana yol hangi yönde gidiyor ve sen şu an o yolun içinde misin yoksa yan yoldan geri mi dönüyorsun? SMY grafiği açtığında kafa karışıklığını bitirmek için tam olarak <strong>iki soru</strong> sorar:</p>
+      <p><strong>Soru 1:</strong> Swing trendin yönü nedir? (Yükseliş / Bullish mi, düşüş / Bearish mi?)<br>
+         <strong>Soru 2:</strong> Fiyat akışı nerede? (Ana range'in içinde mi, yoksa dışında yani geri çekilme / pullback evresinde mi?)</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Swing Trend</th>
+            <th>Fiyat Konumu</th>
+            <th>İzin Verilen Yön</th>
+            <th>Maksimum Hedef (Mıknatıs)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Swing Trend">Bullish (Yükseliş)</td>
+            <td data-label="Fiyat Konumu">Range İçi</td>
+            <td data-label="İzin Verilen Yön">Long (internal)</td>
+            <td data-label="Maksimum Hedef">Weak High</td>
+          </tr>
+          <tr>
+            <td data-label="Swing Trend">Bullish (Yükseliş)</td>
+            <td data-label="Fiyat Konumu">Range Dışı (pullback)</td>
+            <td data-label="İzin Verilen Yön">Short (internal)</td>
+            <td data-label="Maksimum Hedef">EQ (0.5)</td>
+          </tr>
+          <tr>
+            <td data-label="Swing Trend">Bearish (Düşüş)</td>
+            <td data-label="Fiyat Konumu">Range İçi</td>
+            <td data-label="İzin Verilen Yön">Short (internal)</td>
+            <td data-label="Maksimum Hedef">Weak Low</td>
+          </tr>
+          <tr>
+            <td data-label="Swing Trend">Bearish (Düşüş)</td>
+            <td data-label="Fiyat Konumu">Range Dışı (pullback)</td>
+            <td data-label="İzin Verilen Yön">Long (internal)</td>
+            <td data-label="Maksimum Hedef">EQ (0.5)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="split-grid">
+        <div>
+          <h3>Mıknatıs Kuralı ve Zaman Dilimi Çiftleri</h3>
+          <p>Fiyat ana range'in <strong>dışındaysa</strong> denge seviyesi olan <strong>EQ (0.5 / Equilibrium)</strong> mıknatıs gibi onu kendine çeker. Fiyat range'in <strong>içindeyse</strong> bu kez zayıf uç olan <strong>Weak High veya Weak Low</strong> mıknatıs görevi görür.</p>
+          <p>Videoda verilen pratik zaman dilimi eşleşmeleri: <strong>4H → 15–30m</strong>, <strong>2H → 15m</strong> ve <strong>30m → 3–5m</strong>. Ayrıca kendi range'inde kalma kuralı geçerlidir: internal (iç) işlem açtıysan stop (SL) internal strong, hedef (TP) internal weak olmalı; swing tepesine uzatılmaz. Bunun canlı EURNZD örneğini Bölüm 4'te göreceksin.</p>
+        </div>
+        <div class="tool-box">
+          <h3>Hızlı Zaman Dilimi Seçici</h3>
+          <p style="font-size:14px; color:var(--muted);">Swing grafiğini seç, eşleşen alt zaman dilimini gör:</p>
+          <div class="btn-row" id="tfBtns">
+            <button type="button" class="active" data-tf="4H">4H Swing</button>
+            <button type="button" data-tf="2H">2H Swing</button>
+            <button type="button" data-tf="30m">30m Swing</button>
+          </div>
+          <div class="big-result" id="tfResult">15m – 30m</div>
+          <div class="formula-note" id="tfNote">Ana yön 4H'te belirlenir, internal girişler 15–30m'de aranır.</div>
+        </div>
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> Internal bir işlemde hedefi swing tepesine kadar zorlamak açgözlülüktür. SL kendi range'inin strong ucuna, TP kendi range'inin weak ucuna konur.
+      </div>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="2" data-exp="Fiyat range dışındayken mıknatıs görevi EQ (0.5) seviyesindedir.">
+          <div><strong>1.</strong> Swing trend bullish ama fiyat range'in dışındaysa (pullback evresi), açılacak internal short işlemin maksimum hedefi neresidir?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Strong Low seviyesi</button>
+            <button type="button" class="quiz-opt" data-idx="1">Weak High seviyesi</button>
+            <button type="button" class="quiz-opt" data-idx="2">EQ (0.5) seviyesi</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-answer="1" data-exp="SMY 30m swing trend için 3–5m alt zaman dilimini eşleştirir.">
+          <div><strong>2.</strong> Videodaki zaman dilimi çiftlerine göre 30m swing takip eden biri hangi alt zaman dilimini kullanır?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">4H</button>
+            <button type="button" class="quiz-opt" data-idx="1">3–5m</button>
+            <button type="button" class="quiz-opt" data-idx="2">1D</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=lcSxyVdSnQM" target="_blank" rel="noopener">SIFIRDAN İLERİ DÜZEY TRADE SİSTEMİ | SÜRDÜRÜLEBİLİR BİR SİSTEME SAHİP OLMAK</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 3 -->
+    <section class="module-card" id="mod-3">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 3</span>
+          <h2>Yetersiz Mitigasyon (%50 Kuralı) ve Range İçi Filtresi</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m3" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p>Bir süngerin sadece kenarına iki damla su dökersen sünger hâlâ kurudur. Grafikte de yeni oluşan bir range'in boyutu, bir önceki ana range'in <strong>yarısından (%50'sinden) azsa</strong>, SMY'ye göre ana range hâlâ <strong>tam mitige edilmemiş (unmitigated)</strong> kabul edilir.</p>
+          <p>Bu ayrım neden hayati? Çünkü range içinde gelen ters kırılımları dikkate alırsan gürültüde kaybolursun. Pullback (geri çekilme) işlemleri sadece fiyat <strong>ana range'in dışındayken</strong> aranır.</p>
+          <p>Peki içeride hiç <strong>fresh (tazeliğini koruyan)</strong> bölge kalmadıysa ne olur? SMY'nin kuralı net: artık düz giriş yerine bir <strong>likidite alımı / fake kırılım</strong> görmek gerekir. Detayı Bölüm 4'te.</p>
+        </div>
+        <div class="tool-box">
+          <h3>%50 Yetersiz Mitigasyon Ölçeri</h3>
+          <p style="font-size:14px; color:var(--muted);">Yeni oluşan range, ana range'in yüzde kaçı kadar? Sürgüyü kaydır.</p>
+          <label for="mitSlider" style="font-size:14px; font-weight:700;">Oran: <span id="mitPctVal">35</span>%</label>
+          <input type="range" id="mitSlider" min="10" max="100" value="35">
+          <div class="svg-box" id="mitSvgBox" style="margin-top:10px;"></div>
+          <div class="big-result" id="mitVerdict" style="font-size:20px;">Yetersiz Mitigasyon</div>
+          <div class="formula-note">Kural: Yeni range / Ana range &lt; %50 ise ana range hâlâ unmitigated sayılır.</div>
+        </div>
+      </div>
+
+      <div class="example-box">
+        <strong>Videodaki örnek:</strong> Altın (XAU) back-testinde fiyat ana range'in yarısından (%50'sinden) az bir yeni range oluşturduğunda SMY o bölgenin henüz tam boşaltılmadığını kabul eder ve ana range yapısına sadık kalarak beklemeye devam eder.
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> Ana range'in içinde gelen ters yönlü kırılımlar tek başına dönüş sinyali değildir; pullback işlemleri yalnızca fiyat ana range'in dışındayken aranır.
+      </div>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="0" data-exp="Yeni range ana range'in %50'sinden küçükse ana range hâlâ unmitigated (tam mitige edilmemiş) sayılır.">
+          <div><strong>1.</strong> Yeni oluşan bir range, bir önceki ana range'in %40'ı kadarsa durum nedir?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Ana range hâlâ unmitigated (tam mitige edilmemiş) kabul edilir</button>
+            <button type="button" class="quiz-opt" data-idx="1">Ana range tamamen iptal olur</button>
+            <button type="button" class="quiz-opt" data-idx="2">Hemen ters yönde swing işlem açılır</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-answer="2" data-exp="İçeride fresh bölge kalmadıysa düz giriş yerine likidite alımı / fake kırılım beklenir.">
+          <div><strong>2.</strong> İçeride fresh bölge kalmadığında SMY ne görmeyi şart koşar?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Stopu iki kat büyütmeyi</button>
+            <button type="button" class="quiz-opt" data-idx="1">EQ çizgisini silmeyi</button>
+            <button type="button" class="quiz-opt" data-idx="2">Likidite alımı / fake kırılım</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=e7sCAYJR-kM" target="_blank" rel="noopener">KASAYI SON 1 AYDA NASIL %12 BÜYÜTEBİLİRDİN - 15M SWING TRENDE BAĞLI KALMAK | KOLPADAN XAU BACK-TEST</a>
+      </div>
+    </section>
+
+    <!-- MODÜL 4 -->
+    <section class="module-card" id="mod-4">
+      <div class="module-head">
+        <div>
+          <span class="mod-label">Modül 4</span>
+          <h2>XAU 1 Aylık Back-Test (16 Haziran – 16 Temmuz)</h2>
+        </div>
+        <button type="button" class="done-btn" data-mod="m4" aria-pressed="false">Tamamladım</button>
+      </div>
+
+      <p>SMY kuralları kâğıt üzerinde bırakmıyor; altın (<strong>XAU</strong>) grafiğinde <strong>16 Haziran – 16 Temmuz</strong> arasını kapsayan 1 aylık test yapıyor. Kullanılan ikili: <strong>15m swing / 3m internal</strong>.</p>
+      <p>Testin en dikkat çeken tarafı açgözlülükten uzak durması: bazı işlemlerde <strong>2.94R veya 3.53R</strong> potansiyeli varken SMY hedefi disiplinle <strong>1.8R – 2R</strong> bandına çekiyor. Seri içi kaydedilen işlem dizisi şöyledir:</p>
+
+      <div class="tool-box">
+        <h3>Kümülatif R Eğrisi (10 İşlem Serisi)</h3>
+        <div class="btn-row" id="btBtns">
+          <button type="button" class="active" data-view="all">Tüm Seri (+6.7R)</button>
+          <button type="button" data-view="wins">Sadece Kazançlılar (+11.7R)</button>
+          <button type="button" data-view="losses">Sadece Stoplar (-5.0R)</button>
+        </div>
+        <div class="svg-box" id="btSvgBox"></div>
+        <p class="svg-note">Videodaki işlem serisinden hesaplanmıştır: +2.1R, +2R, +2R, -1R, -1R, +1.8R, -1R, +1.8R, -1R, +2R (video başlığında toplam %12 büyüme olarak ifade edilir).</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>İşlem Sırası</th>
+            <th>Sonuç (R)</th>
+            <th>Kümülatif R</th>
+            <th>Not</th>
+          </tr>
+        </thead>
+        <tbody id="btTableBody"></tbody>
+      </table>
+
+      <div class="example-box">
+        <strong>Videodaki örnek:</strong> 15m swing trendine bağlı kalındığında art arda gelen iki stop (-1R, -1R) bile sistemi bozmuyor; sabit 1.8R – 2R hedeflerle kalan işlemler seriyi artıda tutuyor.
+      </div>
+
+      <div class="important-box">
+        <strong>Önemli:</strong> Yüksek R hayali (2.94R veya 3.53R) çoğu zaman kazançlı işlemin geri dönüp stop olmasına yol açar. Disiplinli 1.8R – 2R hedef bu yüzden sistemin omurgasıdır.
+      </div>
+
+      <div class="quiz-box">
+        <h3>Hızlı Kontrol</h3>
+        <div class="quiz-q" data-answer="1" data-exp="XAU 1 aylık back-test 15m swing ve 3m internal zaman dilimleriyle yapılmıştır.">
+          <div><strong>1.</strong> SMY bu 1 aylık XAU back-testinde hangi zaman dilimi çiftini kullandı?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">4H swing / 30m internal</button>
+            <button type="button" class="quiz-opt" data-idx="1">15m swing / 3m internal</button>
+            <button type="button" class="quiz-opt" data-idx="2">1D swing / 1H internal</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+        <div class="quiz-q" data-answer="0" data-exp="SMY 2.94R veya 3.53R gibi yüksek hedefler yerine disiplinle 1.8R–2R bandını seçer.">
+          <div><strong>2.</strong> Videoda 2.94R veya 3.53R gibi potansiyeller varken hedef neden 2R'ye çekildi?</div>
+          <div class="quiz-opts">
+            <button type="button" class="quiz-opt" data-idx="0">Yüksek R açgözlülüğünden kaçınıp sürdürülebilir disiplin sağlamak için</button>
+            <button type="button" class="quiz-opt" data-idx="1">Aracı kurum 2R üstüne izin vermediği için</button>
+            <button type="button" class="quiz-opt" data-idx="2">Altın grafiğinde 2R üstü hareket olmadığı için</button>
+          </div>
+          <div class="quiz-fb"></div>
+        </div>
+      </div>
+
+      <div class="sources-row">
+        Kaynak video: <a href="https://www.youtube.com/watch?v=e7sCAYJR-kM" target="_blank" rel="noopener">KASAYI SON 1 AYDA NASIL %12 BÜYÜTEBİLİRDİN - 15M SWING TRENDE BAĞLI KALMAK | KOLPADAN XAU BACK-TEST</a>
+      </div>
+    </section>
+
+    <!-- SÖZLÜK -->
+    <section class="glossary-section" id="sozluk">
+      <h2>Sözlük</h2>
+      <p style="font-size:15px; color:var(--muted);">Bölüm 3'te geçen kavramları hızlıca ara.</p>
+      <input type="search" id="glossarySearch" placeholder="Terim ara (ör. EQ, mitigasyon, model)...">
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <div style="font-weight:800; margin-bottom:6px;">Sıfırdan Trade Sistemi — Bölüm 3 / 4</div>
+      <div style="font-size:14px; opacity:0.85;">Kaynak: SMY YouTube oynatma listesi. Eğitim amaçlıdır, yatırım tavsiyesi değildir.</div>
+    </div>
+    <div class="btn-row" style="margin-bottom:0;">
+      <a href="bolum-2.html" style="padding:10px 14px; border:1.5px solid #62c3de; border-radius:8px; text-decoration:none;">Önceki: Bölüm 2</a>
+      <a href="bolum-4.html" style="padding:10px 14px; background:#62c3de; color:#0c0f18; font-weight:700; border-radius:8px; text-decoration:none;">Sonraki: Bölüm 4</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+{
+  const PREFIX = 'smy_b3_';
+  const getLS = (k, def) => { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } };
+  const setLS = (k, v) => { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} };
+
+  // Theme
+  const themeBtn = document.getElementById('themeBtn');
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  };
+  let curTheme = getLS('theme', 'light');
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = curTheme === 'dark' ? 'light' : 'dark';
+    setLS('theme', curTheme);
+    applyTheme(curTheme);
+    renderAllSvgs();
+  });
+
+  const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  // Module completion
+  const modIds = ['m1', 'm2', 'm3', 'm4'];
+  const updateProgress = () => {
+    let doneCount = 0;
+    modIds.forEach(id => {
+      const done = getLS('done_' + id, '0') === '1';
+      if (done) doneCount++;
+      const btn = document.querySelector(`.done-btn[data-mod="${id}"]`);
+      if (btn) {
+        btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+        btn.textContent = done ? 'Tamamlandı' : 'Tamamladım';
+        btn.classList.toggle('active', done);
+      }
+      const dot = document.querySelector(`.dot[data-dot="${id}"]`);
+      if (dot) dot.classList.toggle('done', done);
+    });
+    document.getElementById('progressText').textContent = `${doneCount} / ${modIds.length} modül tamamlandı`;
+    document.getElementById('progressFill').style.width = `${(doneCount / modIds.length) * 100}%`;
+  };
+  document.querySelectorAll('.done-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-mod');
+      const cur = getLS('done_' + id, '0') === '1';
+      setLS('done_' + id, cur ? '0' : '1');
+      updateProgress();
+    });
+  });
+  updateProgress();
+
+  // Checklist persistence + copy
+  document.querySelectorAll('#sysChecklist input[type="checkbox"]').forEach(cb => {
+    const k = 'chk_' + cb.getAttribute('data-chk');
+    cb.checked = getLS(k, '0') === '1';
+    cb.addEventListener('change', () => setLS(k, cb.checked ? '1' : '0'));
+  });
+  document.getElementById('copyChecklistBtn').addEventListener('click', () => {
+    const lines = [
+      'SMY 3 Bileşenli Sistem Kontrolü:',
+      ...Array.from(document.querySelectorAll('#sysChecklist label')).map((lbl, i) => {
+        const checked = lbl.querySelector('input').checked ? '[x]' : '[ ]';
+        return `${checked} ${lbl.innerText.trim()}`;
+      })
+    ].join('\n');
+    const st = document.getElementById('copyStatus');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines).then(() => { st.textContent = 'Kopyalandı'; }).catch(() => { st.textContent = 'Seçip kopyalayabilirsin'; });
+    } else {
+      st.textContent = 'Seçip kopyalayabilirsin';
+    }
+    setTimeout(() => { st.textContent = ''; }, 2400);
+  });
+
+  // TF selector
+  const tfMap = {
+    '4H': { res: '15m – 30m', note: "Ana yön 4H'te belirlenir, internal girişler 15–30m'de aranır." },
+    '2H': { res: '15m', note: "Ana yön 2H'te belirlenir, internal girişler 15m'de aranır." },
+    '30m': { res: '3m – 5m', note: "Ana yön 30m'de belirlenir, internal girişler 3–5m'de aranır." }
+  };
+  document.querySelectorAll('#tfBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tfBtns button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const d = tfMap[btn.getAttribute('data-tf')];
+      document.getElementById('tfResult').textContent = d.res;
+      document.getElementById('tfNote').textContent = d.note;
+    });
+  });
+
+  // Quizzes
+  document.querySelectorAll('.quiz-q').forEach((qEl, qi) => {
+    const ans = Number(qEl.getAttribute('data-answer'));
+    const exp = qEl.getAttribute('data-exp');
+    const fb = qEl.querySelector('.quiz-fb');
+    const saved = getLS('quiz_' + qi, '');
+    const mark = (idx) => {
+      qEl.querySelectorAll('.quiz-opt').forEach((b, bi) => {
+        b.classList.remove('correct', 'wrong');
+        if (bi === idx) b.classList.add(idx === ans ? 'correct' : 'wrong');
+      });
+      fb.style.color = idx === ans ? 'var(--blue)' : 'var(--warm)';
+      fb.textContent = (idx === ans ? 'Doğru: ' : 'Tekrar bak: ') + exp;
+    };
+    if (saved !== '') mark(Number(saved));
+    qEl.querySelectorAll('.quiz-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.getAttribute('data-idx'));
+        setLS('quiz_' + qi, String(idx));
+        mark(idx);
+      });
+    });
+  });
+
+  // Glossary
+  const glossary = [
+    { term: 'Model (Entry Model)', tr: 'Giriş Modeli', desc: 'Fiyat anahtar bölgeye geldiğinde tetiğe basmanı sağlayan tekil kuraldır.' },
+    { term: 'Trading System', tr: 'Trade Sistemi', desc: 'Anahtar bölge, giriş seviyeleri ve giriş modelini birleştiren bütündür.' },
+    { term: 'Key Zone', tr: 'Anahtar Bölge', desc: 'Üst zaman diliminde fiyatın tepki vermesi beklenen önemli alan.' },
+    { term: 'EQ (0.5)', tr: 'Denge Seviyesi', desc: 'Bir range\'in tam ortası; fiyat range dışındayken mıknatıs görevi görür.' },
+    { term: 'Mıknatıs Kuralı', tr: 'Hedef Çekim Kuralı', desc: 'Fiyat range dışında EQ\'ya, içindeyse Weak High/Low ucuna çekilir.' },
+    { term: 'Unmitigated', tr: 'Tam Mitige Edilmemiş', desc: 'Yeni range ana range\'in %50\'sinden küçükse ana range hâlâ açık sayılır.' },
+    { term: 'Internal SL/TP', tr: 'İç Range Stop ve Hedefi', desc: 'Internal işlemde stopu internal strong, hedefi internal weak ucuna koyma kuralı.' },
+    { term: 'Pullback', tr: 'Geri Çekilme', desc: 'Ana range dışına çıkan fiyatın EQ seviyesine doğru yaptığı ters hareket.' }
+  ];
+  const gGrid = document.getElementById('glossaryGrid');
+  const renderGlossary = (q = '') => {
+    const f = q.trim().toLowerCase();
+    const list = glossary.filter(g => !f || g.term.toLowerCase().includes(f) || g.tr.toLowerCase().includes(f) || g.desc.toLowerCase().includes(f));
+    gGrid.innerHTML = list.map(g => `<div class="glossary-item"><div style="font-weight:800;">${g.term}</div><div style="font-size:13px; color:var(--blue); font-weight:700; margin-bottom:4px;">${g.tr}</div><div style="font-size:14px;">${g.desc}</div></div>`).join('') || '<div style="color:var(--muted);">Eşleşen terim bulunamadı.</div>';
+  };
+  renderGlossary();
+  document.getElementById('glossarySearch').addEventListener('input', e => renderGlossary(e.target.value));
+
+  // HERO MATRIX SVG
+  let heroCase = 'bull_in';
+  const heroCases = {
+    bull_in: { caption: 'Swing Bullish + Range İçi: Sadece LONG internal aranır, maksimum hedef Weak High.', dir: 'LONG', target: 'Weak High' },
+    bull_out: { caption: 'Swing Bullish + Range Dışı (pullback): SHORT internal aranır, maksimum hedef EQ (0.5).', dir: 'SHORT', target: 'EQ (0.5)' },
+    bear_in: { caption: 'Swing Bearish + Range İçi: Sadece SHORT internal aranır, maksimum hedef Weak Low.', dir: 'SHORT', target: 'Weak Low' },
+    bear_out: { caption: 'Swing Bearish + Range Dışı (pullback): LONG internal aranır, maksimum hedef EQ (0.5).', dir: 'LONG', target: 'EQ (0.5)' }
+  };
+  const renderHeroSvg = () => {
+    const box = document.getElementById('heroSvgBox');
+    const w = Math.max(300, Math.floor(box.clientWidth || 720));
+    const h = 230;
+    const bg = cssVar('--panel'), fg = cssVar('--text'), band = cssVar('--band-light'), line = cssVar('--line');
+    const blue = cssVar('--blue'), warm = cssVar('--warm'), accent = cssVar('--accent'), muted = cssVar('--muted');
+    const isBull = heroCase.startsWith('bull');
+    const isIn = heroCase.endsWith('in');
+    const topY = 46, botY = 186, eqY = 116;
+    const xL = 36, xR = w - 36;
+    const curX = isIn ? xL + (xR - xL) * 0.56 : xL + (xR - xL) * 0.78;
+    let priceY, tgtY, tgtLabel, arrowColor;
+    if (isBull && isIn) { priceY = 150; tgtY = topY; tgtLabel = 'Weak High (Mıknatıs)'; arrowColor = blue; }
+    if (isBull && !isIn) { priceY = 26; tgtY = eqY; tgtLabel = 'EQ 0.5 (Mıknatıs)'; arrowColor = warm; }
+    if (!isBull && isIn) { priceY = 82; tgtY = botY; tgtLabel = 'Weak Low (Mıknatıs)'; arrowColor = blue; }
+    if (!isBull && !isIn) { priceY = 204; tgtY = eqY; tgtLabel = 'EQ 0.5 (Mıknatıs)'; arrowColor = warm; }
+
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="İki Sorulu Karar Matrisi">
+      <rect x="${xL}" y="${topY}" width="${xR - xL}" height="${botY - topY}" fill="${band}" stroke="${line}" stroke-width="1.5" rx="6"/>
+      <line x1="${xL}" y1="${topY}" x2="${xR}" y2="${topY}" stroke="${isBull ? blue : fg}" stroke-width="2.5"/>
+      <line x1="${xL}" y1="${botY}" x2="${xR}" y2="${botY}" stroke="${isBull ? fg : blue}" stroke-width="2.5"/>
+      <line x1="${xL}" y1="${eqY}" x2="${xR}" y2="${eqY}" stroke="${muted}" stroke-width="1.5" stroke-dasharray="6 5"/>
+      <text x="${xL + 8}" y="${topY - 8}" font-size="12" font-weight="700" fill="${fg}" stroke="${bg}" stroke-width="3" paint-order="stroke">${isBull ? 'Weak High' : 'Strong High'}</text>
+      <text x="${xL + 8}" y="${eqY - 6}" font-size="12" font-weight="700" fill="${muted}" stroke="${bg}" stroke-width="3" paint-order="stroke">EQ (0.5)</text>
+      <text x="${xL + 8}" y="${botY + 18}" font-size="12" font-weight="700" fill="${fg}" stroke="${bg}" stroke-width="3" paint-order="stroke">${isBull ? 'Strong Low' : 'Weak Low'}</text>
+      <line x1="${curX}" y1="${priceY}" x2="${curX}" y2="${tgtY}" stroke="${arrowColor}" stroke-width="3.5" stroke-dasharray="${isIn ? '' : '6 4'}"/>
+      <circle cx="${curX}" cy="${priceY}" r="7" fill="${accent}" stroke="${bg}" stroke-width="2"/>
+      <circle cx="${curX}" cy="${tgtY}" r="6" fill="${arrowColor}" stroke="${bg}" stroke-width="2"/>
+      <text x="${Math.min(xR - 140, Math.max(xL + 80, curX + 12))}" y="${priceY + 4}" font-size="12" font-weight="800" fill="${accent}" stroke="${bg}" stroke-width="3" paint-order="stroke">Fiyat (${heroCases[heroCase].dir})</text>
+      <text x="${Math.min(xR - 150, Math.max(xL + 80, curX + 12))}" y="${tgtY + (tgtY < 50 ? 18 : -8)}" font-size="12" font-weight="800" fill="${arrowColor}" stroke="${bg}" stroke-width="3" paint-order="stroke">${tgtLabel}</text>
+    </svg>`;
+    document.getElementById('heroCaption').textContent = heroCases[heroCase].caption;
+  };
+  document.querySelectorAll('#heroMatrixBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#heroMatrixBtns button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      heroCase = btn.getAttribute('data-case');
+      renderHeroSvg();
+    });
+  });
+
+  // MOD 1 SVG: Model vs System (3 Pillars)
+  const renderMod1Svg = () => {
+    const box = document.getElementById('mod1SvgBox');
+    const w = Math.max(300, Math.floor(box.clientWidth || 700));
+    const h = 110;
+    const fg = cssVar('--text'), band = cssVar('--band-light'), line = cssVar('--line'), blue = cssVar('--blue'), accent = cssVar('--accent'), bg = cssVar('--panel');
+    const gap = 14, pad = 10;
+    const cw = (w - pad * 2 - gap * 2) / 3;
+    const items = [
+      { t: '1. Anahtar Bölge', s: 'Nerede?', c: band, b: line },
+      { t: '2. Giriş Seviyeleri', s: 'Yön & Hedef', c: band, b: blue },
+      { t: '3. Giriş Modeli', s: 'Tetik (Onay)', c: band, b: accent }
+    ];
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Sistemin 3 bileşeni">
+      ${items.map((it, i) => {
+        const x = pad + i * (cw + gap);
+        return `<rect x="${x}" y="18" width="${cw}" height="74" rx="8" fill="${it.c}" stroke="${it.b}" stroke-width="2.5"/>
+                <text x="${x + cw / 2}" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="${fg}">${it.t}</text>
+                <text x="${x + cw / 2}" y="72" text-anchor="middle" font-size="12" font-weight="600" fill="${cssVar('--muted')}">${it.s}</text>`;
+      }).join('')}
+      <text x="${pad + cw + gap / 2}" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="${fg}" stroke="${bg}" stroke-width="2" paint-order="stroke">+</text>
+      <text x="${pad + cw * 2 + gap * 1.5}" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="${fg}" stroke="${bg}" stroke-width="2" paint-order="stroke">+</text>
+    </svg>`;
+  };
+
+  // MOD 3 SVG: %50 Mitigasyon
+  const mitSlider = document.getElementById('mitSlider');
+  const renderMitSvg = () => {
+    const pct = Number(mitSlider.value);
+    document.getElementById('mitPctVal').textContent = pct;
+    const ok = pct >= 50;
+    const vEl = document.getElementById('mitVerdict');
+    vEl.textContent = ok ? 'Mitigasyon Yeterli (%50+)' : 'Yetersiz Mitigasyon (Unmitigated)';
+    vEl.style.color = ok ? 'var(--blue)' : 'var(--warm)';
+    const box = document.getElementById('mitSvgBox');
+    const w = Math.max(260, Math.floor(box.clientWidth || 380));
+    const h = 110;
+    const fg = cssVar('--text'), band = cssVar('--band-light'), line = cssVar('--line'), blue = cssVar('--blue'), warm = cssVar('--warm'), muted = cssVar('--muted');
+    const barW = w - 24;
+    const newW = (barW * pct) / 100;
+    const halfX = 12 + barW * 0.5;
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Mitigasyon oranı karşılaştırması">
+      <rect x="12" y="18" width="${barW}" height="24" rx="4" fill="${band}" stroke="${line}" stroke-width="1.5"/>
+      <text x="16" y="34" font-size="12" font-weight="700" fill="${fg}">Ana Range (%100)</text>
+      <rect x="12" y="58" width="${newW}" height="24" rx="4" fill="${ok ? blue : warm}"/>
+      <line x1="${halfX}" y1="12" x2="${halfX}" y2="92" stroke="${muted}" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="${halfX}" y="106" text-anchor="middle" font-size="11" font-weight="700" fill="${muted}">%50 Eşiği</text>
+    </svg>`;
+  };
+  mitSlider.addEventListener('input', renderMitSvg);
+
+  // MOD 4: Back-test data & SVG
+  const btSeries = [2.1, 2.0, 2.0, -1.0, -1.0, 1.8, -1.0, 1.8, -1.0, 2.0];
+  let btView = 'all';
+  const renderBt = () => {
+    const tb = document.getElementById('btTableBody');
+    let cum = 0;
+    const rows = [];
+    const pts = [];
+    btSeries.forEach((v, i) => {
+      if (btView === 'wins' && v < 0) return;
+      if (btView === 'losses' && v > 0) return;
+      cum = Number((cum + v).toFixed(1));
+      pts.push({ i: i + 1, v, cum });
+      rows.push(`<tr>
+        <td data-label="İşlem">#${i + 1}</td>
+        <td data-label="Sonuç" style="color:${v > 0 ? 'var(--blue)' : 'var(--warm)'}; font-weight:800;">${v > 0 ? '+' : ''}${v}R</td>
+        <td data-label="Kümülatif">${cum > 0 ? '+' : ''}${cum}R</td>
+        <td data-label="Not">${v > 0 ? '1.8R–2R disiplinli TP' : 'Planlı stop (-1R)'}</td>
+      </tr>`);
+    });
+    tb.innerHTML = rows.join('');
+
+    const box = document.getElementById('btSvgBox');
+    const w = Math.max(300, Math.floor(box.clientWidth || 700));
+    const h = 190;
+    const padL = 42, padR = 20, padT = 22, padB = 30;
+    const vals = [0, ...pts.map(p => p.cum)];
+    const minV = Math.min(0, ...vals) - 0.5;
+    const maxV = Math.max(2, ...vals) + 0.5;
+    const xPos = (idx) => padL + (idx / Math.max(1, pts.length)) * (w - padL - padR);
+    const yPos = (val) => padT + ((maxV - val) / (maxV - minV)) * (h - padT - padB);
+    const fg = cssVar('--text'), muted = cssVar('--muted'), blue = cssVar('--blue'), warm = cssVar('--warm'), line = cssVar('--line');
+    const color = btView === 'losses' ? warm : blue;
+    const dPath = vals.map((val, idx) => `${idx === 0 ? 'M' : 'L'} ${xPos(idx).toFixed(1)} ${yPos(val).toFixed(1)}`).join(' ');
+    const zeroY = yPos(0);
+    box.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Kümülatif R eğrisi">
+      <line x1="${padL}" y1="${zeroY}" x2="${w - padR}" y2="${zeroY}" stroke="${line}" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="6" y="${zeroY + 4}" font-size="11" font-weight="700" fill="${muted}">0R</text>
+      <path d="${dPath}" fill="none" stroke="${color}" stroke-width="3"/>
+      ${vals.map((val, idx) => `<circle cx="${xPos(idx)}" cy="${yPos(val)}" r="4.5" fill="${color}"/>`).join('')}
+      <text x="${xPos(vals.length - 1) - 10}" y="${Math.max(14, yPos(vals[vals.length - 1]) - 10)}" font-size="12" font-weight="800" fill="${color}" text-anchor="end">${vals[vals.length - 1] > 0 ? '+' : ''}${vals[vals.length - 1]}R</text>
+      <text x="${w / 2}" y="${h - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="${fg}">İşlem Sırası</text>
+    </svg>`;
+  };
+  document.querySelectorAll('#btBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#btBtns button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      btView = btn.getAttribute('data-view');
+      renderBt();
+    });
+  });
+
+  const renderAllSvgs = () => {
+    renderHeroSvg();
+    renderMod1Svg();
+    renderMitSvg();
+    renderBt();
+  };
+  renderAllSvgs();
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => renderAllSvgs());
+    ['heroSvgBox', 'mod1SvgBox', 'mitSvgBox', 'btSvgBox'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) ro.observe(el);
+    });
+  }
+}
+</script>
+</body>
+</html>

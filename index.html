@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sıfırdan Trade Sistemi Oluşturmak — İnteraktif Eğitim Merkezi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f7fb; --text: #181d2c; --muted: #525a70;
+  --band: #ccd3ec; --band-light: #e9ecf7; --panel: #ffffff; --line: #d6dae8;
+  --warm: #a8551b; --accent: #d6127e; --blue: #1c6d88; --btn-text: #ffffff;
+}
+html[data-theme="dark"] {
+  --bg: #121622; --text: #e6e9f4; --muted: #a1a9c0;
+  --band: #232c4a; --band-light: #192036; --panel: #181d2d; --line: #2f3856;
+  --warm: #e0925a; --accent: #ff5aab; --blue: #62c3de; --btn-text: #121622;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: 'Overpass', sans-serif; overflow: hidden; }
+.app { display: flex; flex-direction: column; height: 100%; }
+.hub-header { background: var(--band); border-bottom: 1.5px solid var(--line); padding: 12px 16px; flex-shrink: 0; }
+.hub-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; max-width: 1400px; margin: 0 auto; }
+.hub-title { font-weight: 800; font-size: 18px; line-height: 1.15; }
+.hub-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
+.nav-bar { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; max-width: 1400px; margin: 10px auto 0 auto; padding-bottom: 2px; }
+button { font-family: inherit; font-size: 14px; font-weight: 700; min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--text); background: var(--panel); color: var(--text); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+button:hover { background: var(--band-light); }
+button.active { background: var(--text); color: var(--bg); }
+.frame-wrap { flex: 1; min-height: 0; background: var(--bg); }
+iframe { width: 100%; height: 100%; border: none; display: block; background: var(--bg); }
+@media (max-width: 600px) {
+  .hub-title { font-size: 16px; }
+  button { padding: 8px 12px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hub-header">
+    <div class="hub-top">
+      <div>
+        <div class="hub-title">Sıfırdan Trade Sistemi Oluşturmak</div>
+        <div class="hub-sub">SMY • 4 Bölüm • 8 Kaynak Video</div>
+      </div>
+      <button type="button" id="themeBtn">Koyu Tema</button>
+    </div>
+    <nav class="nav-bar" id="chapterNav" aria-label="Bölümler">
+      <button type="button" data-src="bolum-1.html">1. Market Yapısı &amp; Fraktal</button>
+      <button type="button" data-src="bolum-2.html">2. Order Flow Kutuları</button>
+      <button type="button" data-src="bolum-3.html">3. Karar Matrisi &amp; XAU</button>
+      <button type="button" data-src="bolum-4.html">4. Likidite &amp; Risk</button>
+    </nav>
+  </header>
+  <main class="frame-wrap">
+    <iframe id="chapterFrame" title="Eğitim bölümü içeriği" src="bolum-1.html"></iframe>
+  </main>
+</div>
+
+<script>
+{
+  const PREFIX = 'smy_idx_';
+  const getLS = (k, def) => { try { const v = localStorage.getItem(PREFIX + k); return v === null ? def : v; } catch (e) { return def; } };
+  const setLS = (k, v) => { try { localStorage.setItem(PREFIX + k, v); } catch (e) {} };
+
+  const themeBtn = document.getElementById('themeBtn');
+  const applyTheme = (t) => {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? 'Açık Tema' : 'Koyu Tema';
+  };
+  let curTheme = getLS('theme', 'light');
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    curTheme = curTheme === 'dark' ? 'light' : 'dark';
+    setLS('theme', curTheme);
+    applyTheme(curTheme);
+  });
+
+  const frame = document.getElementById('chapterFrame');
+  const btns = Array.from(document.querySelectorAll('#chapterNav button'));
+  const validSrcs = btns.map(b => b.getAttribute('data-src'));
+  const savedSrc = getLS('chapter', 'bolum-1.html');
+  const initialSrc = validSrcs.includes(savedSrc) ? savedSrc : 'bolum-1.html';
+
+  const selectChapter = (src) => {
+    frame.src = src;
+    setLS('chapter', src);
+    btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-src') === src));
+  };
+  selectChapter(initialSrc);
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => selectChapter(btn.getAttribute('data-src')));
+  });
+}
+</script>
+</body>
+</html>
